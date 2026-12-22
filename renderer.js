@@ -190,7 +190,7 @@ function touch(part){
 addEventListener('mousemove',e=>{
   mouse.x=e.clientX;mouse.y=e.clientY;
   if(drag){x=e.clientX-drag.dx;drag.moved+=Math.abs(e.movementX);}
-  const part=hit(),over=!!drag||!!part||!!e.target.closest?.('.ui,#bubble');
+  const part=hit(),over=!!drag||!!part||!!e.target.closest?.('.ui,#bubble,.account-panel,.account-card,.account-panel button');
   if(over===ignoring){ignoring=!over;call('ignore',ignoring);}
   if(part===head&&Math.abs(e.movementX)>8)touch(head);
   if(Math.abs(mouse.x-x)<280&&now()-nearAt>30000){nearAt=now();waveUntil=now()+1500;}
