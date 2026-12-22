@@ -92,6 +92,29 @@ export function createHandler(r){
       return r.call('browserSearch',m[1]);
     },'Hasil pencariannya sudah kubuka di tab baru~');
 
+    // Cari langsung di YouTube, termasuk variasi "cari X di YouTube".
+    m=t.match(/^(?:buka )?youtube dan cari (.+)$/);
+    if(m)return action('Siap, aku buka YouTube dan cari '+m[1]+' ya~',()=>{
+      return r.call('browserUrl','https://www.youtube.com/results?search_query='+encodeURIComponent(m[1]));
+    },'Hasil pencarian YouTube sudah kubuka~');
+
+    m=t.match(/^(?:cari|search) (.+?) di youtube$/);
+    if(m)return action('Siap, aku cari '+m[1]+' di YouTube~',()=>{
+      return r.call('browserUrl','https://www.youtube.com/results?search_query='+encodeURIComponent(m[1]));
+    },'Hasil pencarian YouTube sudah kubuka~');
+
+    // Buka beberapa situs sekaligus dalam tab terpisah.
+    m=t.match(/^(?:buka|kunjungi) (.+)$/);
+    if(m&&/\\s+(?:dan|,|&)\\s+/.test(m[1])){
+      const requested=m[1].split(/\\s+(?:dan|,|&)\\s+/).map(s=>s.trim()).filter(Boolean);
+      const urls=requested.map(site=>sites[site]||(/^[\\w-]+(?:\\.[\\w-]+)+(?:\\/.*)?$/.test(site)?'https://'+site:null));
+      if(requested.length>=2&&requested.length<=5&&urls.every(Boolean)){
+        return action('Siap, aku buka '+requested.join(' dan ')+' di tab terpisah ya~',async()=>{
+          for(const url of urls)await r.call('browserUrl',url);
+        },'Semua situs sudah kubuka~');
+      }
+    }
+
     // Cari menggunakan tab baru.
     m=t.match(/^(?:cari|search) (.+) di tab baru$/);
     if(m)return action('Siap, aku cari di tab baru Brave~',()=>{
