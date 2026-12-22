@@ -1,5 +1,5 @@
 const {app,BrowserWindow,Tray,Menu,nativeImage,globalShortcut,ipcMain,screen,shell}=require('electron');
-const fs=require('fs'),path=require('path'),http=require('http');
+const fs=require('fs'),path=require('path'),http=require('http'),readline=require('readline');
 const media=require('./media-controller'),watcher=require('./screen-watcher'),memory=require('./memory-manager'),ai=require('./ai-client');
 let win,tray;
 const terminalPending=new Map();let terminalSeq=0;
@@ -68,6 +68,24 @@ app.whenReady().then(()=>{
     {label:'Auto-start Windows',type:'checkbox',checked:auto,click:i=>{autostart(i.checked);memory.save({autostart:i.checked});}},
     {label:'Keluar',click:()=>app.quit()}]));
   globalShortcut.register('CommandOrControl+Shift+Z',show);
+  const terminal=readline.createInterface({input:process.stdin,output:process.stdout,terminal:true});
+  terminal.setPrompt('Kamu > ');
+  terminal.prompt();
+  terminal.on('line',async line=>{
+    const text=line.trim();
+    if(!text){terminal.prompt();return;}
+    const id=++terminalSeq;
+    try{
+      const result=await new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>{terminalPending.delete(id);reject(new Error('Waktu eksekusi habis (60 detik)'));},60000);
+        terminalPending.set(id,{resolve,reject,timer});
+        if(win&&!win.isDestroyed())win.webContents.send('rey-terminal-command',{id,text});
+        else {clearTimeout(timer);terminalPending.delete(id);reject(new Error('Aplikasi desktop belum siap'));}
+      });
+      console.log('Rey > '+(typeof result==='string'?result:JSON.stringify(result)));
+    }catch(err){console.log('Rey > Gagal: '+err.message);}
+    terminal.prompt();
+  });
   ipcMain.on('rey-terminal-result',(e,{id,result,error})=>{const p=terminalPending.get(id);if(!p)return;terminalPending.delete(id);clearTimeout(p.timer);error?p.reject(new Error(error)):p.resolve(result);});
   const server=http.createServer(async(req,res)=>{res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Access-Control-Allow-Origin','http://127.0.0.1');if(req.method!=='POST'||req.url!=='/command'){res.writeHead(404);return res.end(JSON.stringify({error:'Not found'}));}let body='';req.on('data',c=>{body+=c;if(body.length>8192){res.writeHead(413);res.end(JSON.stringify({error:'Perintah terlalu panjang'}));req.destroy();}});req.on('end',async()=>{try{const data=JSON.parse(body);if(typeof data.text!=='string'||!data.text.trim()||data.text.length>2000)throw new Error('Perintah kosong atau terlalu panjang');if(!win||win.isDestroyed())throw new Error('Aplikasi desktop belum berjalan');const id=++terminalSeq;const result=await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{terminalPending.delete(id);reject(new Error('Waktu eksekusi habis (60 detik)'));},60000);terminalPending.set(id,{resolve,reject,timer});win.webContents.send('rey-terminal-command',{id,text:data.text.trim()});});res.end(JSON.stringify({ok:true,result}));}catch(err){res.writeHead(400);res.end(JSON.stringify({ok:false,error:err.message}));}});});server.listen(47831,'127.0.0.1');app.on('before-quit',()=>server.close());
 });
