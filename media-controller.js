@@ -50,6 +50,9 @@ function braveFocusScript(tail){
     "if($p){$w=New-Object -ComObject WScript.Shell;[void]$w.AppActivate($p.Id)}else{Start-Process 'brave';Start-Sleep -Milliseconds 900;$p=Get-Process brave -ErrorAction SilentlyContinue | Where-Object {$_.MainWindowHandle -ne 0} | Select-Object -First 1;if($p){$w=New-Object -ComObject WScript.Shell;[void]$w.AppActivate($p.Id)}};"+
     "Start-Sleep -Milliseconds 120;Add-Type -AssemblyName System.Windows.Forms;"+tail;
 }
+async function browserFocus(){
+  await ps(braveFocusScript(''));
+}
 async function browserTab(){
   await ps(braveFocusScript("[System.Windows.Forms.SendKeys]::SendWait('^t')"));
 }
@@ -100,4 +103,4 @@ async function open(n){
   if(!Object.hasOwn(apps,n))throw new Error('Tidak diizinkan');
   await ps(`Start-Process '${apps[n]}'`);
 }
-module.exports={run,open,ps,typeText,clickAt,searchFiles,readFile,executePlan,browserTab,browserUrl,browserSearch};
+module.exports={run,open,ps,typeText,clickAt,searchFiles,readFile,executePlan,browserFocus,browserTab,browserUrl,browserSearch};
