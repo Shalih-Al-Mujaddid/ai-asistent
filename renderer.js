@@ -102,13 +102,13 @@ async function hide(){await say('Oke sayang, aku sembunyi dulu ya');await move(o
 let busy=false;
 const r={call,say,hide,appear,
   async action(before,fn,after){
-    if(busy)return;busy=true;
+    if(busy)return 'Rey sedang menjalankan perintah lain.';busy=true;
     try{
       if(hidden)await appear('');
       await say(before);await move(offscreen());
       let ok=true;try{await fn();}catch(e){console.error(e);ok=false;}
       await sleep(300);await move(home());waveUntil=now()+1800;
-      await say(ok?after:'Maaf sayang, perintahnya gagal dijalankan.',ok?'happy':'sad');
+      await say(ok?after:'Maaf, perintahnya gagal dijalankan.',ok?'happy':'sad');\n      return ok?after:'Perintah gagal dijalankan.';
     }finally{busy=false;}
   },
   setVoice(v){voice=v;call('save',{voice});say(`Sekarang aku pakai suara ${v} ya, sayang~`);},
@@ -140,7 +140,7 @@ async function handle(text,typed,fromTerminal=false){
     waveUntil=now()+2000;
     return say(sleepy?'Eh iya sayang!':'Iya sayang? Kenapa nih?',sleepy?'surprised':'happy');
   }
-  if(command(t))return 'Perintah khusus diterima: '+t;
+  const commandResult=command(t);if(commandResult){return await commandResult;}
   try{const a=await call('ask',{text:t});await say(a.text,a.emotion);return a.text;}
   catch(e){console.error(e);const msg='Gagal memproses perintah: '+e.message;say(msg,'sad');return msg;}
 }
