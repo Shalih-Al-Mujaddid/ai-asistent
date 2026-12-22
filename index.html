@@ -1,11 +1,31 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/","@pixiv/three-vrm":"./node_modules/@pixiv/three-vrm/lib/three-vrm.module.js"}}</script>
-</head><body>
+</head>
+<body>
 <canvas id="c"></canvas>
 <div id="bubble" hidden></div>
-<div id="bar" class="ui">
-  <div id="status"><span id="mic"></span><span id="voice"></span><span id="eye"></span><span id="timer"></span></div>
-  <div class="row"><input id="text" placeholder="Ketik ke Rey"><button id="mute">Mute</button><button id="hide">Hide</button><button id="close">Close</button></div>
-</div>
+<section id="bar" class="ui" aria-label="Chat Rey">
+  <header class="chat-head">
+    <div class="avatar">R</div>
+    <div class="head-copy"><strong>Rey Desktop</strong><span id="connection">Asisten siap menerima perintah</span></div>
+    <button id="hide" class="icon-btn" title="Sembunyikan">—</button>
+    <button id="close" class="icon-btn" title="Keluar">×</button>
+  </header>
+  <div id="status"><span id="mic">Terminal control aktif</span><span id="voice"></span><span id="eye"></span><span id="timer"></span></div>
+  <main id="chat-log" aria-live="polite">
+    <div class="message assistant">Hai! Aku siap bantu. Ketik perintahmu di bawah, misalnya: <b>oi buka Chrome</b>.</div>
+  </main>
+  <form id="chat-form">
+    <input id="text" autocomplete="off" placeholder="Ketik pesan atau perintah..." />
+    <button id="send" type="submit">Kirim</button>
+  </form>
+  <footer><span>Enter untuk mengirim</span><button id="mute" type="button">Mute suara</button></footer>
+</section>
 <script type="module" src="renderer.js"></script>
-</body></html>
+</body>
+</html>
