@@ -19,7 +19,9 @@ export function createHandler(r){
     github:'https://github.com', gmail:'https://mail.google.com',
     whatsapp:'https://web.whatsapp.com', wikipedia:'https://www.wikipedia.org',
     reddit:'https://www.reddit.com', discord:'https://discord.com/app',
-    tokopedia:'https://www.tokopedia.com', shopee:'https://shopee.co.id'
+    tokopedia:'https://www.tokopedia.com', shopee:'https://shopee.co.id',
+    chatgpt:'https://chatgpt.com', openai:'https://openai.com', canva:'https://www.canva.com',
+    pinterest:'https://www.pinterest.com', netflix:'https://www.netflix.com', spotify:'https://open.spotify.com'
   };
   const distance=(a,b)=>{
     const row=Array.from({length:b.length+1},(_,i)=>i);
@@ -35,7 +37,7 @@ export function createHandler(r){
   };
   const fixWord=w=>{
     if(aliases[w])return aliases[w];
-    const keys=['buka','cari','search','tabbaru','youtube','instagram','google','facebook','twitter','tiktok','github','gmail','whatsapp','wikipedia','reddit','discord','tokopedia','shopee'];
+    const keys=['buka','cari','search','tabbaru','youtube','instagram','google','facebook','twitter','tiktok','github','gmail','whatsapp','wikipedia','reddit','discord','tokopedia','shopee','chatgpt','openai','canva','pinterest','netflix','spotify'];
     let best=w,score=3;
     for(const k of keys){
       const d=distance(w,k),limit=k.length<5?1:2;
@@ -100,6 +102,9 @@ export function createHandler(r){
     // Buka alamat langsung.
     m=t.match(/^(?:buka|kunjungi) (https?:\/\/\S+|[\w-]+(?:\.[\w-]+)+(?:\/\S*)?)(?: di tab baru)?$/);
     if(m)return openSite(m[1],/ di tab baru$/.test(t));
+
+    if(/^buka google maps(?: di tab baru)?$/.test(t))
+      return openSite('https://maps.google.com',/ di tab baru$/.test(t));
 
     // Buka situs yang dikenal, termasuk alias/typo.
     m=t.match(/^(?:buka|jalankan|kunjungi) ([a-z0-9-]+)(?: di (?:tab )?baru)?$/);
