@@ -47,7 +47,7 @@ const api={
 };
 app.whenReady().then(()=>{
   memory.init(path.join(app.getPath('userData'),'memory.json'));
-  ai.init(__dirname,memory,watcher);
+  ai.init(__dirname,memory,watcher,media);
   const a=screen.getPrimaryDisplay().workArea;
   win=new BrowserWindow({...a,transparent:true,frame:false,alwaysOnTop:true,skipTaskbar:true,resizable:false,hasShadow:false,backgroundColor:'#00000000',
     webPreferences:{preload:path.join(__dirname,'preload.js'),backgroundThrottling:false}});
