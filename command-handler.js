@@ -26,7 +26,7 @@ export function createHandler(r){
     [/^(?:buka|buat) (?:tab baru|tab kosong)$/,()=>action('Siap, aku buka tab baru di Brave~',()=>r.call('browserTab'),'Tab baru sudah terbuka ya~')],
     [/^(?:buka|kunjungi) (https?:\/\/\S+|[\w-]+(?:\.[\w-]+)+(?:\/\S*)?)$/,m=>action('Siap, aku buka di Brave ya~',()=>r.call('browserUrl',m[1]),'Situsnya sudah kubuka di Brave ya~')],
     [/^(?:cari|search) (.+?)(?: di brave| lewat brave)?$/,m=>action('Siap, aku carikan lewat Brave ya~',()=>r.call('browserSearch',m[1]),'Hasil pencariannya sudah kubuka di Brave ya~')],
-    [/^(?:puterin lagu|buka youtube) (.+)$/,m=>action('Siap sayang, aku cariin ya~',()=>r.call('youtube',m[1]),'Udah aku bukain di YouTube ya sayang~')],
+    [/^buka youtube(?: (.+))?$/,m=>action('Siap sayang, aku bukain YouTube di Brave ya~',()=>r.call('browserUrl',m[1]?'https://www.youtube.com/results?search_query='+encodeURIComponent(m[1]):'https://www.youtube.com'),'YouTube sudah kubuka di Brave ya~')],
     [/^jam berapa( sekarang)?$/,()=>r.say(`Sekarang jam ${new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}, sayang~`)],
     [/^set timer (\d+) (menit|jam)$/,m=>r.remind('waktunya habis',+m[1],m[2])],
     [/^ingetin (?:aku )?(.+?) (\d+) (menit|jam)(?: lagi)?$/,m=>r.remind(m[1],+m[2],m[3])]
