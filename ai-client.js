@@ -16,7 +16,7 @@ module.exports={
   async ask({text,proactive}){
     const {history,facts}=memory.load(),title=await watcher.activeTitle();
     const parts=[{text:proactive?'(Sapa pengguna duluan, singkat dan lembut.)':text}];
-    if(!proactive&&/layar|error|lagi buka|baca ini|lihat ini/i.test(text)){
+    if(!proactive){
       const img=await watcher.capture();
       if(img)parts.push({inlineData:{mimeType:'image/jpeg',data:img}});
     }
