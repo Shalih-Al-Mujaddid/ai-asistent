@@ -24,6 +24,7 @@ export function createHandler(r){
     [/^(kunci layar|lock pc)$/,()=>media('lock','Udah aku kunci ya sayang~')],
     [/^(?:buka|jalankan) brave$/,()=>action('Siap sayang, aku bukain Brave ya~',()=>r.call('open','brave'),'Brave sudah kubuka ya sayang~')],
     [/^(?:buka|buat) (?:tab baru|tab kosong)$/,()=>action('Siap, aku buka tab baru di Brave~',()=>r.call('browserTab'),'Tab baru sudah terbuka ya~')],
+    [/^(?:buka )?(?:tab baru|tab kosong) dan (?:cari|search) (.+)$/,m=>action('Siap, aku buka tab baru lalu cari di Brave ya~',async()=>{await r.call('browserTab');await r.call('browserSearch',m[1]);},'Tab baru dan pencariannya sudah kubuka di Brave ya~')],
     [/^(?:buka|kunjungi) (https?:\/\/\S+|[\w-]+(?:\.[\w-]+)+(?:\/\S*)?)$/,m=>action('Siap, aku buka di Brave ya~',()=>r.call('browserUrl',m[1]),'Situsnya sudah kubuka di Brave ya~')],
     [/^(?:cari|search) (.+?)(?: di brave| lewat brave)?$/,m=>action('Siap, aku carikan lewat Brave ya~',()=>r.call('browserSearch',m[1]),'Hasil pencariannya sudah kubuka di Brave ya~')],
     [/^buka youtube(?: (.+))?$/,m=>action('Siap sayang, aku bukain YouTube di Brave ya~',()=>r.call('browserUrl',m[1]?'https://www.youtube.com/results?search_query='+encodeURIComponent(m[1]):'https://www.youtube.com'),'YouTube sudah kubuka di Brave ya~')],
