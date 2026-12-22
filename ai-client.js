@@ -3,7 +3,7 @@ let env={},memory,watcher,computer;
 async function gemini(parts,system){
   if(!env.GEMINI_API_KEY)throw new Error('GEMINI_API_KEY kosong');
   const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL||'gemini-flash-latest'}:generateContent`,{
-    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY},signal:AbortSignal.timeout(30000),
+    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY},signal:AbortSignal.timeout(45000),
     body:JSON.stringify({contents:[{role:'user',parts}],...(system&&{systemInstruction:{parts:[{text:system}]}})})});
   const j=await r.json();
   if(!r.ok)throw new Error(j.error?.message||r.status);
