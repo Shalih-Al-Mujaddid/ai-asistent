@@ -4,7 +4,11 @@ const media=require('./media-controller'),watcher=require('./screen-watcher'),me
 let win,tray;
 app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
 if(!app.requestSingleInstanceLock())app.quit();
-const send=m=>win&&win.webContents.send('rey',m);\nlet pendingAuthUrl=null;\nconst authCallback=url=>{if(!url||!url.startsWith('rey://auth/callback'))return;pendingAuthUrl=url;if(win)win.webContents.send('rey-auth',url);};\napp.setAsDefaultProtocolClient('rey');\napp.on('open-url',(event,url)=>{event.preventDefault();authCallback(url);});
+const send=m=>win&&win.webContents.send('rey',m);
+let pendingAuthUrl=null;
+const authCallback=url=>{if(!url||!url.startsWith('rey://auth/callback'))return;pendingAuthUrl=url;if(win)win.webContents.send('rey-auth',url);};
+app.setAsDefaultProtocolClient('rey');
+app.on('open-url',(event,url)=>{event.preventDefault();authCallback(url);});
 const show=()=>{win.showInactive();send('show');};
 const autostart=on=>app.setLoginItemSettings({openAtLogin:on,path:process.execPath,args:app.isPackaged?[]:[`"${app.getAppPath()}"`]});
 
@@ -35,7 +39,8 @@ const api={
   focusable:()=>win.focus(),
   hide:()=>win.hide(),
   show:()=>win.showInactive(),
-  openExternal:url=>shell.openExternal(url),\n  quit:()=>app.quit()
+  openExternal:url=>shell.openExternal(url),
+  quit:()=>app.quit()
 };
 app.whenReady().then(()=>{
   memory.init(path.join(app.getPath('userData'),'memory.json'));
