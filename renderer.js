@@ -128,6 +128,11 @@ const r={call,say,hide,appear,
   }
 };
 const command=createHandler(r);
+function addChatMessage(text,who='assistant'){
+  const log=$('chat-log');if(!log)return;
+  const item=document.createElement('div');item.className='message '+who;item.textContent=text;
+  log.appendChild(item);log.scrollTop=log.scrollHeight;
+}
 async function handle(text,typed,fromTerminal=false){
   const t=text.trim();if(!t)return;
   const wake=/\b(?:o+i+|u+y+)\b/i.test(t),show=/^(muncul( lagi)?|sini)\W*$/i.test(t);
@@ -139,11 +144,11 @@ async function handle(text,typed,fromTerminal=false){
   if(!t.replace(/\b(o+i+|u+y+)\b|\W/gi,'')){
     if(hidden)await appear('');
     waveUntil=now()+2000;
-    return say(sleepy?'Eh iya sayang!':'Iya sayang? Kenapa nih?',sleepy?'surprised':'happy');
+    const reply=sleepy?'Eh iya sayang!':'Iya sayang? Kenapa nih?';addChatMessage(reply);return say(reply,sleepy?'surprised':'happy');
   }
-  const commandResult=command(t);if(commandResult){return await commandResult;}
-  try{const a=await call('ask',{text:t});await say(a.text,a.emotion);return a.text;}
-  catch(e){console.error(e);const msg='Gagal memproses perintah: '+e.message;say(msg,'sad');return msg;}
+  const commandResult=command(t);if(commandResult){const result=await commandResult;if(typeof result==='string')addChatMessage(result);return result;}
+  try{const a=await call('ask',{text:t});addChatMessage(a.text);await say(a.text,a.emotion);return a.text;}
+  catch(e){console.error(e);const msg='Gagal memproses perintah: '+e.message;addChatMessage(msg);say(msg,'sad');return msg;}
 }
 function confused(){
   tiltUntil=now()+6000;say('Hah, apa tuh sayang? Ulangin dong~','sad');
@@ -241,9 +246,9 @@ function frame(){
 }
 
 // ---- UI, proaktif, mulai ----
-$('text').onkeydown=e=>{if(e.key==='Enter'){handle(e.target.value,true);e.target.value='';}};
+$('chat-form').onsubmit=e=>{e.preventDefault();const value=$('text').value.trim();if(!value)return;$('text').value='';handle(value,true);};
 $('text').onmousedown=()=>call('focusable');
-$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Unmute':'Mute';};
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Aktifkan suara':'Mute suara';}; 
 $('hide').onclick=hide;$('close').onclick=()=>call('quit');
 window.rey.on(m=>m==='hide'?hide():appear());
 setInterval(()=>{
