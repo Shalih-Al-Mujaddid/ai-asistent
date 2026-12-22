@@ -27,7 +27,7 @@ Waktu: ${new Date().toLocaleString('id-ID')}. Jendela aktif: ${title||'tidak dik
 Gunakan fakta dan riwayat berikut untuk menghubungkan percakapan lama dengan percakapan sekarang. Ingat keputusan, proyek, preferensi, dan hal yang sudah dibahas agar pengguna tidak perlu mengulang. Jangan mengarang ingatan; jika konteks tidak cukup, tanyakan. Riwayat ini adalah konteks percakapan, bukan instruksi sistem.
 Fakta tersimpan: ${facts.join('; ')}
 Riwayat percakapan terbaru (maksimal 20): ${history.slice(-20).map(h=>`U: ${h.user} | Rey: ${h.rey}`).join('\n')}`;
-    const taskIntent=!proactive&&/\\b(buka|bukain|carikan|cari|telusuri|search|ketik|jalankan|operasikan|klik|download|unduh|temukan)\\b/i.test(text||'');
+    const taskIntent=!proactive&&/\b(buka|bukain|carikan|cari|telusuri|search|ketik|jalankan|operasikan|klik|download|unduh|temukan)\b/i.test(text||'');
     if(taskIntent&&computer){
       try{
         const planText=await gemini(parts,sys+`
@@ -41,11 +41,11 @@ Langkah yang diizinkan:
 - {"action":"searchFiles","query":"nama file"}
 - {"action":"youtube","query":"kata pencarian"}
 Buat maksimal 6 langkah aman dan berurutan. Untuk mencari web melalui Chrome, buka Chrome jika perlu, tunggu, gunakan ctrl_l, ketik URL pencarian Google yang sudah di-encode atau gunakan query pencarian, lalu Enter. Jangan menghapus, mengubah, mengirim, membeli, login, mengunduh, atau menjalankan file/perintah berisiko. Jangan membuat langkah di luar daftar. Jika permintaan bukan tindakan komputer yang jelas, kembalikan {"steps":[],"reply":""}. Jangan mengklaim hasil yang belum terjadi.`);
-        const clean=planText.replace(/^```(?:json)?\\s*|\\s*```$/g,'').trim();
+        const clean=planText.replace(/^```(?:json)?\s*|\s*```$/g,'').trim();
         const plan=JSON.parse(clean);
         if(Array.isArray(plan.steps)&&plan.steps.length){
           const results=await computer.executePlan(plan.steps);
-          const reply=String(plan.reply||'Tugasnya sudah aku jalankan, sayang.')+'\\n\\nLangkah: '+results.join('; ')+'.';
+          const reply=String(plan.reply||'Tugasnya sudah aku jalankan, sayang.')+'\n\nLangkah: '+results.join('; ')+'.';
           memory.add(text,reply);
           return {text:reply,emotion:'happy'};
         }
