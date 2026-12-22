@@ -92,13 +92,14 @@ export function createHandler(r){
       return r.call('browserSearch',m[1]);
     },'Hasil pencariannya sudah kubuka di tab baru~');
 
-    // Cari langsung di YouTube, termasuk variasi "cari X di YouTube".
-    m=t.match(/^(?:buka )?youtube dan cari (.+)$/);
-    if(m)return action('Siap, aku buka YouTube dan cari '+m[1]+' ya~',()=>{
+    // Pahami urutan tindakan dengan penghubung bahasa sehari-hari.
+    // Contoh: "bukain YouTube, terus cari lagu viral".
+    m=t.match(/^(?:buka )?youtube (?:dan|terus|lalu|kemudian) (?:cari|search) (.+)$/);
+    if(m)return action('Siap, aku cari '+m[1]+' langsung di YouTube~',()=>{
       return r.call('browserUrl','https://www.youtube.com/results?search_query='+encodeURIComponent(m[1]));
     },'Hasil pencarian YouTube sudah kubuka~');
 
-    m=t.match(/^(?:cari|search) (.+?) di youtube$/);
+    m=t.match(/^(?:cari|search) (.+?) (?:di|lewat|melalui) youtube$/);
     if(m)return action('Siap, aku cari '+m[1]+' di YouTube~',()=>{
       return r.call('browserUrl','https://www.youtube.com/results?search_query='+encodeURIComponent(m[1]));
     },'Hasil pencarian YouTube sudah kubuka~');
