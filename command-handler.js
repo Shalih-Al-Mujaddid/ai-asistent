@@ -92,6 +92,18 @@ export function createHandler(r){
       return r.call('browserSearch',m[1]);
     },'Hasil pencariannya sudah kubuka di tab baru~');
 
+    // Permintaan memutar/mendengarkan lagu di YouTube diarahkan ke hasil lagu.
+    // Browser membuka hasil pencarian; pemutaran otomatis belum dijamin.
+    m=t.match(/^(?:tolong )?(?:putar|putarkan|mainkan|play|dengarkan|setel) (?:saya |aku )?(?:lagu )?(.+?) (?:di|lewat|melalui) youtube$/);
+    if(m)return action('Siap, aku carikan lagu '+m[1]+' di YouTube~',()=>{
+      return r.call('browserUrl','https://www.youtube.com/results?search_query='+encodeURIComponent(m[1]+' lagu'));
+    },'Hasil lagu '+m[1]+' sudah kubuka di YouTube~');
+
+    m=t.match(/^(?:tolong )?(?:putar|putarkan|mainkan|play|dengarkan|setel) (?:saya |aku )?(?:lagu )?(.+)$/);
+    if(m)return action('Siap, aku carikan '+m[1]+' di YouTube~',()=>{
+      return r.call('browserUrl','https://www.youtube.com/results?search_query='+encodeURIComponent(m[1]+' lagu'));
+    },'Hasil pencarian lagu sudah kubuka di YouTube~');
+
     // Pahami urutan tindakan dengan penghubung bahasa sehari-hari.
     // Contoh: "bukain YouTube, terus cari lagu viral".
     m=t.match(/^(?:buka )?youtube (?:dan|terus|lalu|kemudian) (?:cari|search) (.+)$/);
