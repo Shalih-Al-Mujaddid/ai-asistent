@@ -32,6 +32,7 @@ const api={
   save:p=>memory.save(p),
   ask:o=>ai.ask(o),
   transcribe:b=>ai.transcribe(b),
+  browserFocus:()=>media.browserFocus(),
   browserTab:()=>media.browserTab(),
   browserUrl:url=>media.browserUrl(url),
   browserSearch:q=>media.browserSearch(q),
