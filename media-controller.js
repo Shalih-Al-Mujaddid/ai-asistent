@@ -72,7 +72,7 @@ async function browserTab(){
 async function browserUrl(value){
   const url=String(value||'').trim();
   if(!url||url.length>2000)throw new Error('Alamat situs tidak valid');
-  const target=/^https?:\\/\\//i.test(url)?url:'https://'+url;
+  const target=/^https?:\/\//i.test(url)?url:'https://'+url;
   await launchBrave(['--new-tab',target]);
 }
 async function browserSearch(query){
