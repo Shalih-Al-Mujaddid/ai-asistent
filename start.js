@@ -8,6 +8,7 @@ const child = spawn(electron, ['.'], {
 });
 
 let closing = false;
+let queue = Promise.resolve();
 const rl = readline.createInterface({
   input: process.stdin,
   output: process.stdout,
@@ -15,7 +16,10 @@ const rl = readline.createInterface({
 });
 
 function prompt() {
-  if (!closing) rl.setPrompt('Kamu > '), rl.prompt();
+  if (!closing) {
+    rl.setPrompt('Kamu > ');
+    rl.prompt();
+  }
 }
 
 async function sendCommand(text) {
@@ -30,7 +34,7 @@ async function sendCommand(text) {
       });
       const data = await response.json();
       if (!response.ok || !data.ok) throw new Error(data.error || 'Perintah gagal');
-      console.log('Rey > ' + (typeof data.result === 'string' ? data.result : JSON.stringify(data.result)));
+      console.log('\\nRey > ' + (typeof data.result === 'string' ? data.result : JSON.stringify(data.result)));
       return;
     } catch (error) {
       lastError = error;
@@ -38,15 +42,18 @@ async function sendCommand(text) {
       await new Promise(resolve => setTimeout(resolve, 300));
     }
   }
-  console.log('Rey > Gagal: ' + (lastError?.message || 'Aplikasi belum siap'));
+  console.log('\\nRey > Gagal: ' + (lastError?.message || 'Aplikasi belum siap'));
 }
 
-rl.on('line', async line => {
+rl.on('line', line => {
   const text = line.trim();
   if (!text) return prompt();
-  rl.pause();
-  await sendCommand(text);
-  rl.resume();
+
+  // Prompt langsung tersedia lagi. Eksekusi tetap antre agar perintah
+  // tidak saling bertabrakan saat Rey masih menyelesaikan perintah sebelumnya.
+  queue = queue.then(() => sendCommand(text)).catch(error => {
+    console.error('\\nRey > Gagal:', error.message);
+  });
   prompt();
 });
 
