@@ -62,7 +62,7 @@ BATAS KEMAMPUAN:
 Fakta tersimpan: ${facts.join('; ')}
 Catatan dokumen tersimpan: ${documents.map(d=>'['+d.name+'] '+d.summary).join('\n')}
 Riwayat percakapan terbaru (maksimal 20): ${history.slice(-20).map(h=>`U: ${h.user} | Rey: ${h.rey}`).join('\n')}`;
-    const browserIntent=!proactive&&/\\b(?:buka|bukain|bukak|cari|search|youtube|yutub|brave|tab baru|putar|putarkan|mainkan|play|dengarkan)\\b/i.test(text||'');
+    const browserIntent=!proactive&&/\b(?:buka|bukain|bukak|cari|search|youtube|yutub|brave|tab baru|putar|putarkan|mainkan|play|dengarkan)\b/i.test(text||'');
     if(browserIntent){
       try{
         const plan=await planBrowser(text);
@@ -87,7 +87,8 @@ Riwayat percakapan terbaru (maksimal 20): ${history.slice(-20).map(h=>`U: ${h.us
     out=out.replace(/<fakta>[\s\S]*?<\/fakta>/g,'').replace(/<catatan_dokumen>[\s\S]*?<\/catatan_dokumen>/g,'').trim();
     const emotion=out.match(/^\[(\w+)\]/)?.[1]||'neutral';
     out=out.replace(/\[(happy|surprised|neutral|sad|angry|relaxed)\]/g,'').trim();
-    memory.add(proactive?'(sapaan)':text,out,fact);\n    if(docNote)memory.addDocument('Catatan percakapan',docNote);
+    memory.add(proactive?'(sapaan)':text,out,fact);
+    if(docNote)memory.addDocument('Catatan percakapan',docNote);
     return {text:out,emotion};
   }
 };
