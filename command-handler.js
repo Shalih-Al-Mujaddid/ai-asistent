@@ -71,6 +71,8 @@ export function createHandler(r){
     const t=normalize(text);
     if(!t)return false;
 
+    for(const [re,fn] of table){const hit=t.match(re);if(hit)return fn(hit)??true;}
+
     // Fokus ke Brave tanpa membuat tab tambahan.
     if(/^(?:buka|jalankan) brave$/.test(t))
       return action('Siap, aku buka Brave ya~',()=>r.call('browserFocus'),'Brave sudah siap~');
@@ -107,7 +109,6 @@ export function createHandler(r){
     m=t.match(/^(?:aku mau |tolong )?(?:buka|kunjungi) ([a-z0-9-]+) (?:tab baru|di tab baru)$/);
     if(m)return openSite(m[1],true);
 
-    for(const [re,fn] of table){const hit=t.match(re);if(hit)return fn(hit)??true;}
     return false;
   };
 }
