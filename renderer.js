@@ -48,14 +48,14 @@ function makeFallback(){
 const ac=new AudioContext(),an=ac.createAnalyser(),gain=ac.createGain(),wave=new Uint8Array(an.fftSize);
 gain.connect(an);an.connect(ac.destination);
 const prosody={dewasa:['-20Hz','-8%',.8],imut:['+20Hz','+5%',1.35],normal:['+0Hz','+0%',1]};
-let voice='dewasa',source=null,speaking=false,ticket=0,fakeTalk=false,focusMode=false,bubbleT;
+let voice='dewasa',source=null,speaking=false,ticket=0,fakeTalk=false,focusMode=false,bubbleT,terminalMode=true;
 function stopTalk(){ticket++;try{source?.stop();}catch{}source=null;speechSynthesis.cancel();speaking=fakeTalk=false;}
 async function say(text,emo='happy'){
   stopTalk();const my=ticket;
   feel(emo);speaking=true;
   $('bubble').textContent=text;$('bubble').hidden=false;clearTimeout(bubbleT);
   const [pitch,rate,fp]=prosody[voice];
-  await play(text,pitch,rate,fp,my);
+  if(!terminalMode)await play(text,pitch,rate,fp,my);
   if(my===ticket){speaking=false;bubbleT=setTimeout(()=>$('bubble').hidden=true,4000);}
 }
 async function play(text,pitch,rate,fp,my){
@@ -127,7 +127,7 @@ const r={call,say,hide,appear,
   }
 };
 const command=createHandler(r);
-async function handle(text,typed){
+async function handle(text,typed,fromTerminal=false){
   const t=text.trim();if(!t)return;
   const wake=/\b(?:o+i+|u+y+)\b/i.test(t),show=/^(muncul( lagi)?|sini)\W*$/i.test(t);
   if(!typed&&!wake&&!show&&Date.now()>activeUntil)return;
@@ -140,9 +140,9 @@ async function handle(text,typed){
     waveUntil=now()+2000;
     return say(sleepy?'Eh iya sayang!':'Iya sayang? Kenapa nih?',sleepy?'surprised':'happy');
   }
-  if(command(t))return;
-  try{const a=await call('ask',{text:t});await say(a.text,a.emotion);}
-  catch(e){console.error(e);say('Maaf sayang, aku belum bisa mikir. Cek GEMINI_API_KEY dan internetnya ya.','sad');}
+  if(command(t))return 'Perintah khusus diterima: '+t;
+  try{const a=await call('ask',{text:t});await say(a.text,a.emotion);return a.text;}
+  catch(e){console.error(e);const msg='Gagal memproses perintah: '+e.message;say(msg,'sad');return msg;}
 }
 function confused(){
   tiltUntil=now()+6000;say('Hah, apa tuh sayang? Ulangin dong~','sad');
@@ -265,4 +265,4 @@ const mem=await call('memory');voice=prosody[mem.voice]?mem.voice:'dewasa';size=
 models=await call('models');await loadModel();frame();
 const h=new Date().getHours();
 say(night()?'Udah larut nih sayang, jangan lupa tidur ya~':`Selamat ${h<11?'pagi':h<18?'siang':'malam'} sayang~`);
-listen().catch(e=>{console.error(e);muted=true;$('mute').textContent='Mic gagal';});
+// Mode pengujian terminal: mikrofon dinonaktifkan sementara.\nwindow.rey.onTerminalCommand(async({id,text})=>{\n  terminalMode=true;\n  try{const result=await handle(text,true,true);window.rey.terminalResult({id,result:result||'Perintah diteruskan ke pengendali.'});}\n  catch(e){window.rey.terminalResult({id,error:e.message});}\n});\n$('mic').textContent='Terminal control aktif';
