@@ -29,7 +29,14 @@ export function createHandler(r){
     [/^ingetin (?:aku )?(.+?) (\d+) (menit|jam)(?: lagi)?$/,m=>r.remind(m[1],+m[2],m[3])]
   ];
   return text=>{
-    const t=text.toLowerCase().replace(/[.,!?~]/g,' ').replace(/\b(u+y+|rey|tolong|dong|ya|sayang)\b/g,' ').replace(/\s+/g,' ').trim();
+    const raw=String(text||'').trim();
+    let m=raw.match(/^ketik\\s+([\\s\\S]+)$/i);
+    if(m){action('Siap, aku ketikkan ya~',()=>r.call('typeText',m[1]),'Teksnya sudah aku ketik.');return true;}
+    m=raw.match(/^(cari|search) file (.+)$/i);
+    if(m){action('Aku cari file-nya dulu ya~',()=>r.call('searchFiles',m[2]),'Hasil pencariannya sudah kubuka.');return true;}
+    m=raw.match(/^klik (\\d{1,5})[ ,]+(\\d{1,5})$/i);
+    if(m){action('Oke, aku klik koordinat itu ya~',()=>r.call('clickAt',{x:+m[1],y:+m[2]}),'Sudah aku klik.');return true;}
+    const t=raw.toLowerCase().replace(/[.,!?~]/g,' ').replace(/\b(u+y+|rey|tolong|dong|ya|sayang)\b/g,' ').replace(/\s+/g,' ').trim();
     for(const [re,fn] of table){const m=t.match(re);if(m){fn(m);return true;}}
     return false;
   };
