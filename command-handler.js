@@ -36,7 +36,7 @@ export function createHandler(r){
     if(m){action('Aku cari file-nya dulu ya~',()=>r.call('searchFiles',m[2]),'Hasil pencariannya sudah kubuka.');return true;}
     m=raw.match(/^klik (\d{1,5})[ ,]+(\d{1,5})$/i);
     if(m){action('Oke, aku klik koordinat itu ya~',()=>r.call('clickAt',{x:+m[1],y:+m[2]}),'Sudah aku klik.');return true;}
-    const t=raw.toLowerCase().replace(/[.,!?~]/g,' ').replace(/\b(u+y+|rey|tolong|dong|ya|sayang)\b/g,' ').replace(/\s+/g,' ').trim();
+    const t=raw.toLowerCase().replace(/[.,!?~]/g,' ').replace(/\b(o+i+|u+y+|tolong|dong|ya|sayang)\b/g,' ').replace(/\s+/g,' ').trim();
     for(const [re,fn] of table){const m=t.match(re);if(m){fn(m);return true;}}
     return false;
   };
