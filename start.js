@@ -34,7 +34,7 @@ async function sendCommand(text) {
       });
       const data = await response.json();
       if (!response.ok || !data.ok) throw new Error(data.error || 'Perintah gagal');
-      console.log('\\nRey > ' + (typeof data.result === 'string' ? data.result : JSON.stringify(data.result)));
+      console.log('\nRey > ' + (typeof data.result === 'string' ? data.result : JSON.stringify(data.result)));
       return;
     } catch (error) {
       lastError = error;
@@ -42,7 +42,7 @@ async function sendCommand(text) {
       await new Promise(resolve => setTimeout(resolve, 300));
     }
   }
-  console.log('\\nRey > Gagal: ' + (lastError?.message || 'Aplikasi belum siap'));
+  console.log('\nRey > Gagal: ' + (lastError?.message || 'Aplikasi belum siap'));
 }
 
 rl.on('line', line => {
