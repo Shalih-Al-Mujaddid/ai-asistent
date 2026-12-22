@@ -54,13 +54,8 @@ async function browserFocus(){
   await ps(braveFocusScript(''));
 }
 function braveExecutable(){
-  const candidates=[
-    "$env:ProgramFiles\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
-    "${env:ProgramFiles(x86)}\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
-    "$env:LOCALAPPDATA\\BraveSoftware\\Brave-Browser\\Application\\brave.exe"
-  ];
-  return "$exe=$null;foreach($candidate in @("+candidates.map(x=>"'"+x+"'").join(",")+")){"+
-    "$expanded=[Environment]::ExpandEnvironmentVariables($candidate);if(Test-Path -LiteralPath $expanded){$exe=$expanded;break}};"+
+  return '$candidates=@("$env:ProgramFiles\\BraveSoftware\\Brave-Browser\\Application\\brave.exe","${env:ProgramFiles(x86)}\\BraveSoftware\\Brave-Browser\\Application\\brave.exe","$env:LOCALAPPDATA\\BraveSoftware\\Brave-Browser\\Application\\brave.exe");'+
+    '$exe=$candidates|Where-Object {Test-Path -LiteralPath $_}|Select-Object -First 1;'+
     "if(-not $exe){$cmd=Get-Command brave.exe -ErrorAction SilentlyContinue;if($cmd){$exe=$cmd.Source}};"+
     "if(-not $exe){throw 'Brave Browser tidak ditemukan di komputer ini'};";
 }
