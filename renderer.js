@@ -129,13 +129,13 @@ const r={call,say,hide,appear,
 const command=createHandler(r);
 async function handle(text,typed){
   const t=text.trim();if(!t)return;
-  const wake=/\bu+y+\b/i.test(t),show=/^(muncul( lagi)?|sini)\W*$/i.test(t);
+  const wake=/\b(?:o+i+|u+y+)\b/i.test(t),show=/^(muncul( lagi)?|sini)\W*$/i.test(t);
   if(!typed&&!wake&&!show&&Date.now()>activeUntil)return;
   clearTimeout(retryT);lastTalk=Date.now();
   const sleepy=night()&&Date.now()>activeUntil;
   if(wake)pop();
   activate();
-  if(!t.replace(/\b(u+y+|rey)\b|\W/gi,'')){
+  if(!t.replace(/\b(o+i+|u+y+)\b|\W/gi,'')){
     if(hidden)await appear('');
     waveUntil=now()+2000;
     return say(sleepy?'Eh iya sayang!':'Iya sayang? Kenapa nih?',sleepy?'surprised':'happy');
@@ -247,7 +247,7 @@ $('hide').onclick=hide;$('close').onclick=()=>call('quit');
 window.rey.on(m=>m==='hide'?hide():appear());
 setInterval(()=>{
   const left=Math.max(0,activeUntil-Date.now()),fmt=ms=>`${ms/60000|0}:${String(ms/1000%60|0).padStart(2,'0')}`;
-  $('mic').textContent=muted?'Muted':silent?'Silent':left?`Aktif ${fmt(left)}`:'Standby "uy"';
+  $('mic').textContent=muted?'Muted':silent?'Silent':left?`Aktif ${fmt(left)}`:'Standby "oi/uy"';
   $('voice').textContent='Suara '+voice;$('eye').textContent=eyeOn?'Mata buka':'Mata tutup';
   $('timer').textContent=timers.length?'Timer '+fmt(Math.min(...timers.map(t=>t.end))-Date.now()):'';
 },500);
