@@ -24,6 +24,37 @@ async function searchFiles(query){
   if(query.length>160)throw new Error('Kata pencarian terlalu panjang');
   await ps(`Start-Process explorer.exe -ArgumentList ('search-ms:query='+[uri]::EscapeDataString('${query.replace(/'/g,"''")}'))`);
 }
+async function executePlan(steps){
+  if(!Array.isArray(steps)||steps.length<1||steps.length>6)throw new Error('Rencana tindakan tidak valid');
+  const results=[];
+  for(const step of steps){
+    if(!step||typeof step!=='object')throw new Error('Langkah tidak valid');
+    if(step.action==='open'){
+      if(!Object.hasOwn(apps,step.app))throw new Error('Aplikasi tidak diizinkan');
+      await open(step.app);results.push('Membuka '+step.app);
+    }else if(step.action==='type'){
+      await typeText(String(step.text||''));results.push('Mengetik teks');
+    }else if(step.action==='enter'){
+      await ps("Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')");results.push('Menekan Enter');
+    }else if(step.action==='shortcut'){
+      const allowed={ctrl_l:'^l',ctrl_t:'^t',ctrl_f:'^f'};
+      if(!Object.hasOwn(allowed,step.key))throw new Error('Shortcut tidak diizinkan');
+      await ps(`Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('${allowed[step.key]}')`);results.push('Menjalankan shortcut '+step.key);
+    }else if(step.action==='wait'){
+      const ms=Math.max(300,Math.min(3000,Number(step.ms)||800));
+      await new Promise(resolve=>setTimeout(resolve,ms));results.push('Menunggu '+ms+' ms');
+    }else if(step.action==='searchFiles'){
+      await searchFiles(String(step.query||''));results.push('Mencari file');
+    }else if(step.action==='youtube'){
+      const q=String(step.query||'').trim();
+      if(!q||q.length>160)throw new Error('Pencarian YouTube tidak valid');
+      const {shell}=require('electron');await shell.openExternal('https://www.youtube.com/results?search_query='+encodeURIComponent(q));results.push('Membuka pencarian YouTube');
+    }else{
+      throw new Error('Jenis tindakan tidak diizinkan: '+String(step.action));
+    }
+  }
+  return results;
+}
 async function run(n){
   if(n==='screenshot')return screenshot();
   if(n==='lock')return spawn('rundll32.exe',['user32.dll,LockWorkStation']);
@@ -34,4 +65,4 @@ async function open(n){
   if(!Object.hasOwn(apps,n))throw new Error('Tidak diizinkan');
   await ps(`Start-Process '${apps[n]}'`);
 }
-module.exports={run,open,ps,typeText,clickAt,searchFiles};
+module.exports={run,open,ps,typeText,clickAt,searchFiles,executePlan};
