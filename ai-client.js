@@ -40,7 +40,7 @@ Langkah yang diizinkan:
 - {"action":"wait","ms":800}
 - {"action":"searchFiles","query":"nama file"}
 - {"action":"youtube","query":"kata pencarian"}
-Buat maksimal 6 langkah aman dan berurutan. Untuk mencari web melalui Chrome, buka Chrome jika perlu, tunggu, gunakan ctrl_l, ketik URL pencarian Google yang sudah di-encode atau gunakan query pencarian, lalu Enter. Jangan menghapus, mengubah, mengirim, membeli, login, mengunduh, atau menjalankan file/perintah berisiko. Jangan membuat langkah di luar daftar. Jika permintaan bukan tindakan komputer yang jelas, kembalikan {"steps":[],"reply":""}. Jangan mengklaim hasil yang belum terjadi.`);
+Buat maksimal 6 langkah aman dan berurutan. Untuk mencari web melalui Chrome, buka Chrome jika perlu, tunggu, gunakan ctrl_l, lalu ketik URL Google dengan parameter btnI=1 dan query yang di-encode agar mencoba membuka hasil pertama secara langsung; kemudian tekan Enter dan tunggu. Jangan mengklaim berhasil membuka hasil pertama jika browser tidak mengonfirmasikannya. Jangan menghapus, mengubah, mengirim, membeli, login, mengunduh, atau menjalankan file/perintah berisiko. Jangan membuat langkah di luar daftar. Jika permintaan bukan tindakan komputer yang jelas, kembalikan {"steps":[],"reply":""}. Jangan mengklaim hasil yang belum terjadi.`);
         const clean=planText.replace(/^```(?:json)?\s*|\s*```$/g,'').trim();
         const plan=JSON.parse(clean);
         if(Array.isArray(plan.steps)&&plan.steps.length){
