@@ -12,7 +12,8 @@ async function screenshot(){
 function typeText(value){
   if(typeof value!=='string'||!value.trim())throw new Error('Teks kosong');
   if(value.length>2000)throw new Error('Teks maksimal 2000 karakter');
-  const escaped=value.replace(/[+^%~(){}\\[\\]]/g,ch=>({'+':'{+}','^':'{^}','%':'{%}','~':'{~}','(':'{(}',')':'{)}','{':'{{','}':'}}','[':'{[',']':'{]}'}[ch])).replace(/\r?\n/g,'{ENTER}').replace(/'/g,"''");
+  const escaped=value.replace(/[+^%~(){}\\[\\]]/g,ch=>({'+':'{+}','^':'{^}','%':'{%}','~':'{~}','(':'{(}',')':'{)}','{':'{{','}':'}}','[':'{[',']':'{]}'}[ch])).replace(/\r?
+/g,'{ENTER}').replace(/'/g,"''");
   return ps(`Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('${escaped}')`);
 }
 function clickAt(x,y){
@@ -60,7 +61,12 @@ async function executePlan(steps){
       await new Promise(resolve=>setTimeout(resolve,ms));results.push('Menunggu '+ms+' ms');
     }else if(step.action==='searchFiles'){
       await searchFiles(String(step.query||''));results.push('Mencari file');
-    }else if(step.action==='spotifySearch'){\n      const q=String(step.query||'').trim();\n      if(!q||q.length>160)throw new Error('Pencarian Spotify tidak valid');\n      const {shell}=require('electron');await shell.openExternal('spotify:search:'+encodeURIComponent(q));\n      await new Promise(resolve=>setTimeout(resolve,1800));await key(keys.play);results.push('Membuka pencarian Spotify dan mengirim perintah putar untuk '+q);\n    }else if(step.action==='youtube'){
+    }else if(step.action==='spotifySearch'){
+      const q=String(step.query||'').trim();
+      if(!q||q.length>160)throw new Error('Pencarian Spotify tidak valid');
+      const {shell}=require('electron');await shell.openExternal('spotify:search:'+encodeURIComponent(q));
+      await new Promise(resolve=>setTimeout(resolve,1800));await key(keys.play);results.push('Membuka pencarian Spotify dan mengirim perintah putar untuk '+q);
+    }else if(step.action==='youtube'){
       const q=String(step.query||'').trim();
       if(!q||q.length>160)throw new Error('Pencarian YouTube tidak valid');
       const {shell}=require('electron');await shell.openExternal('https://www.youtube.com/results?search_query='+encodeURIComponent(q));results.push('Membuka pencarian YouTube');
