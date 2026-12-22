@@ -23,7 +23,7 @@ function prompt() {
 }
 
 async function sendCommand(text) {
-  const deadline = Date.now() + 30000;
+  const deadline = Date.now() + 65000;
   let lastError;
   while (Date.now() < deadline) {
     try {
