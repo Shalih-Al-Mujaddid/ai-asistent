@@ -92,6 +92,16 @@ export function createHandler(r){
       return r.call('browserSearch',m[1]);
     },'Hasil pencariannya sudah kubuka di tab baru~');
 
+    // Gabungkan permintaan membuka YouTube, mencari lagu, lalu memutarnya.
+    // Frasa tindakan terakhir tidak boleh ikut menjadi kata pencarian.
+    m=t.match(/^(?:buka )?youtube (?:dan|terus|lalu|kemudian) (?:cari|search) (.+?) (?:dan )?(?:langsung )?(?:putar|putarkan|mainkan|play|dengarkan|setel)(?: lagunya| lagu itu| itu)?$/);
+    if(m){
+      const query=m[1].replace(/^(?:lagu )/,'').trim();
+      return action('Siap, aku cari lagu '+query+' di YouTube~',()=>{
+        return r.call('browserUrl','https://www.youtube.com/results?search_query='+encodeURIComponent(query));
+      },'Hasil lagu '+query+' sudah kubuka di YouTube. Pilih video pertama untuk mulai memutar.');
+    }
+
     // Permintaan memutar/mendengarkan lagu di YouTube diarahkan ke hasil lagu.
     // Browser membuka hasil pencarian; pemutaran otomatis belum dijamin.
     m=t.match(/^(?:tolong )?(?:putar|putarkan|mainkan|play|dengarkan|setel) (?:saya |aku )?(?:lagu )?(.+?) (?:di|lewat|melalui) youtube$/);
