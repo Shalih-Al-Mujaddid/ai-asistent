@@ -32,22 +32,15 @@ const api={
   save:p=>memory.save(p),
   ask:o=>ai.ask(o),
   transcribe:b=>ai.transcribe(b),
-  media:n=>media.run(n),
-  open:n=>media.open(n),
   browserTab:()=>media.browserTab(),
   browserUrl:url=>media.browserUrl(url),
   browserSearch:q=>media.browserSearch(q),
-  typeText:v=>media.typeText(v),
-  clickAt:p=>media.clickAt(p.x,p.y),
-  searchFiles:q=>media.searchFiles(q),
-  youtube:q=>shell.openExternal('https://www.youtube.com/results?search_query='+encodeURIComponent(q)),
   active:()=>watcher.activeTitle(),
   eye:v=>watcher.setEnabled(v),
   ignore:v=>win.setIgnoreMouseEvents(v,{forward:true}),
   focusable:()=>win.focus(),
   hide:()=>win.hide(),
   show:()=>win.showInactive(),
-  openExternal:url=>shell.openExternal(url),
   quit:()=>app.quit()
 };
 app.whenReady().then(()=>{
