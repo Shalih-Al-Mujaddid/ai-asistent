@@ -135,6 +135,7 @@ function addChatMessage(text,who='assistant'){
 }
 async function handle(text,typed,fromTerminal=false){
   const t=text.trim();if(!t)return;
+  addChatMessage(t,'user');
   const wake=/\b(?:o+i+|u+y+)\b/i.test(t),show=/^(muncul( lagi)?|sini)\W*$/i.test(t);
   if(!typed&&!wake&&!show&&Date.now()>activeUntil)return;
   clearTimeout(retryT);lastTalk=Date.now();
