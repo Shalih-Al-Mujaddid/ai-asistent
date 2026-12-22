@@ -108,7 +108,8 @@ const r={call,say,hide,appear,
       await say(before);await move(offscreen());
       let ok=true;try{await fn();}catch(e){console.error(e);ok=false;}
       await sleep(300);await move(home());waveUntil=now()+1800;
-      await say(ok?after:'Maaf, perintahnya gagal dijalankan.',ok?'happy':'sad');\n      return ok?after:'Perintah gagal dijalankan.';
+      await say(ok?after:'Maaf, perintahnya gagal dijalankan.',ok?'happy':'sad');
+      return ok?after:'Perintah gagal dijalankan.';
     }finally{busy=false;}
   },
   setVoice(v){voice=v;call('save',{voice});say(`Sekarang aku pakai suara ${v} ya, sayang~`);},
