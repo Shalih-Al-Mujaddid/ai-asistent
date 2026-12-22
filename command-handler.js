@@ -22,7 +22,7 @@ export function createHandler(r){
     [/^(mute|bisuin)$/,()=>media('mute','Udah ya sayang~')],
     [/^screenshot$/,()=>media('screenshot','Screenshotnya ada di folder Pictures, sayang~')],
     [/^(kunci layar|lock pc)$/,()=>media('lock','Udah aku kunci ya sayang~')],
-    [/^buka (chrome|vs code|explorer|notepad|kalkulator|spotify)$/,m=>action(`Siap sayang, aku bukain ${m[1]} sekarang!`,()=>r.call('open',m[1]),`${m[1]} udah kebuka ya sayang!`)],
+    [/^buka (?:aplikasi )?(chrome|vs code|explorer|notepad|kalkulator|spotify|whatsapp)$/,m=>action(`Siap sayang, aku bukain ${m[1]} sekarang!`,()=>r.call('open',m[1]),`${m[1]} udah kebuka ya sayang!`)],
     [/^(?:puterin lagu|buka youtube) (.+)$/,m=>action('Siap sayang, aku cariin ya~',()=>r.call('youtube',m[1]),'Udah aku bukain di YouTube ya sayang~')],
     [/^jam berapa( sekarang)?$/,()=>r.say(`Sekarang jam ${new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}, sayang~`)],
     [/^set timer (\d+) (menit|jam)$/,m=>r.remind('waktunya habis',+m[1],m[2])],
