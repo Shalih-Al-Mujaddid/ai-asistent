@@ -55,6 +55,15 @@ app.whenReady().then(()=>{
   win.webContents.session.setPermissionRequestHandler((w,p,cb)=>cb(p==='media'));
   win.loadFile('index.html').then(()=>{if(pendingAuthUrl){win.webContents.send('rey-auth',pendingAuthUrl);pendingAuthUrl=null;}});
   ipcMain.handle('rey',(e,name,arg)=>Object.hasOwn(api,name)?api[name](arg):null);
+  ipcMain.on('rey-terminal-result',(event,payload)=>{
+    if(!payload||!Number.isInteger(payload.id))return;
+    const pending=terminalPending.get(payload.id);
+    if(!pending)return;
+    clearTimeout(pending.timer);
+    terminalPending.delete(payload.id);
+    if(payload.error)pending.reject(new Error(String(payload.error)));
+    else pending.resolve(payload.result??'Perintah selesai.');
+  });
   let auto=memory.load().autostart!==false;autostart(auto);
   const px=Buffer.alloc(16*16*4);for(let i=0;i<px.length;i+=4)px.set([255,210,0,255],i);
   tray=new Tray(nativeImage.createFromBitmap(px,{width:16,height:16}));
