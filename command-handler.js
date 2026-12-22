@@ -106,9 +106,9 @@ export function createHandler(r){
 
     // Buka beberapa situs sekaligus dalam tab terpisah.
     m=t.match(/^(?:buka|kunjungi) (.+)$/);
-    if(m&&/\\s+(?:dan|,|&)\\s+/.test(m[1])){
-      const requested=m[1].split(/\\s+(?:dan|,|&)\\s+/).map(s=>s.trim()).filter(Boolean);
-      const urls=requested.map(site=>sites[site]||(/^[\\w-]+(?:\\.[\\w-]+)+(?:\\/.*)?$/.test(site)?'https://'+site:null));
+    if(m&&/\s+(?:dan|,|&)\s+/.test(m[1])){
+      const requested=m[1].split(/\s+(?:dan|,|&)\s+/).map(s=>s.trim()).filter(Boolean);
+      const urls=requested.map(site=>sites[site]||(/^[\w-]+(?:\\.[\w-]+)+(?:\/.*)?$/.test(site)?'https://'+site:null));
       if(requested.length>=2&&requested.length<=5&&urls.every(Boolean)){
         return action('Siap, aku buka '+requested.join(' dan ')+' di tab terpisah ya~',async()=>{
           for(const url of urls)await r.call('browserUrl',url);
