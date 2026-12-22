@@ -47,17 +47,14 @@ Riwayat percakapan terbaru (maksimal 20): ${history.slice(-20).map(h=>`U: ${h.us
     if(taskIntent&&computer){
       try{
         const planText=await gemini(parts,sys+`
-Jika pengguna meminta tindakan komputer, termasuk mencari atau memutar lagu di Spotify, balas HANYA JSON valid dengan bentuk {"steps":[...],"reply":"..."}.
+Untuk tindakan komputer, Rey HANYA boleh mengoperasikan browser Brave dan tab di dalamnya. Balas HANYA JSON valid dengan bentuk {"steps":[...],"reply":"..."}.
 Langkah yang diizinkan:
-- {"action":"open","app":"chrome|vs code|explorer|notepad|kalkulator|spotify"}
-- {"action":"shortcut","key":"ctrl_l|ctrl_t|ctrl_f"}
+- {"action":"open","app":"brave"}
+- {"action":"shortcut","key":"ctrl_l|ctrl_t"}
 - {"action":"type","text":"teks"}
 - {"action":"enter"}
 - {"action":"wait","ms":800}
-- {"action":"searchFiles","query":"nama file"}
-- {"action":"youtube","query":"kata pencarian"}
-- {"action":"spotifySearch","query":"judul lagu atau artis"}
-Buat maksimal 6 langkah aman dan berurutan. Untuk mencari web melalui Chrome, buka Chrome jika perlu, tunggu, gunakan ctrl_l, lalu ketik URL Google dengan parameter btnI=1 dan query yang di-encode agar mencoba membuka hasil pertama secara langsung; kemudian tekan Enter dan tunggu. Jangan mengklaim berhasil membuka hasil pertama jika browser tidak mengonfirmasikannya. Jangan menghapus, mengubah, mengirim, membeli, login, mengunduh, atau menjalankan file/perintah berisiko. Jangan membuat langkah di luar daftar. Jika permintaan bukan tindakan komputer yang jelas, kembalikan {"steps":[],"reply":""}. Jangan mengklaim hasil yang belum terjadi.`);
+Buat maksimal 6 langkah aman dan berurutan. Untuk membuka situs, buka Brave, gunakan ctrl_l, ketik URL, lalu enter. Untuk pencarian, gunakan URL Google Search dengan query yang di-encode. Jangan membuka aplikasi selain Brave, jangan mengoperasikan file/folder, jangan mengunduh, login, mengirim, membeli, atau melakukan tindakan di luar browser. Jika permintaan bukan tindakan tab/browser, kembalikan {"steps":[],"reply":""}. Jangan mengklaim hasil yang belum terjadi.`);
         const clean=planText.replace(/^```(?:json)?\s*|\s*```$/g,'').trim();
         const plan=JSON.parse(clean);
         if(Array.isArray(plan.steps)&&plan.steps.length){
