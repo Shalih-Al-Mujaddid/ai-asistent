@@ -62,7 +62,7 @@ BATAS KEMAMPUAN:
 Fakta tersimpan: ${facts.join('; ')}
 Catatan dokumen tersimpan: ${documents.map(d=>'['+d.name+'] '+d.summary).join('\n')}
 Riwayat percakapan terbaru (maksimal 20): ${history.slice(-20).map(h=>`U: ${h.user} | Rey: ${h.rey}`).join('\n')}`;
-    const browserIntent=!proactive&&/\b(?:buka|bukain|bukak|cari|carikan|cariin|nyari|kunjungi|search|youtube|yutub|brave|tab baru|putar|putarkan|mainkan|play|dengarkan)\b/i.test(text||'');
+    const browserIntent=!proactive&&(/^\s*(?:(?:oi+|uy+)\s*)?(?:tolong\s+)?(?:buka|bukain|bukak|cari|carikan|cariin|nyari|kunjungi|search|putar|putarkan|mainkan|play|dengarkan|open|find)\b/i.test(text||'')||/\b(?:buka|bukain|cari|search|putar|mainkan|play|open|find)\b.*\b(?:youtube|yutub|brave|tab baru)\b/i.test(text||''));
     if(browserIntent){
       try{
         const plan=await planBrowser(text);
