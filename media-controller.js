@@ -9,6 +9,21 @@ async function screenshot(){
   const [src]=await desktopCapturer.getSources({types:['screen'],thumbnailSize:{width:Math.round(d.size.width*s),height:Math.round(d.size.height*s)}});
   fs.writeFileSync(path.join(app.getPath('pictures'),`rey-${Date.now()}.png`),src.thumbnail.toPNG());
 }
+function typeText(value){
+  if(typeof value!=='string'||!value.trim())throw new Error('Teks kosong');
+  if(value.length>2000)throw new Error('Teks maksimal 2000 karakter');
+  const escaped=value.replace(/[+^%~(){}\\[\\]]/g,ch=>({'+':'{+}','^':'{^}','%':'{%}','~':'{~}','(':'{(}',')':'{)}','{':'{{','}':'}}','[':'{[',']':'{]}'}[ch])).replace(/\r?\n/g,'{ENTER}').replace(/'/g,"''");
+  return ps(`Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('${escaped}')`);
+}
+function clickAt(x,y){
+  if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>10000||y>10000)throw new Error('Koordinat klik tidak valid');
+  return ps(`Add-Type -Name Mouse -Namespace Rey -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int X,int Y); [DllImport("user32.dll")] public static extern void mouse_event(uint f,uint x,uint y,uint d,UIntPtr e);'; [Rey.Mouse]::SetCursorPos(${x},${y})|Out-Null; [Rey.Mouse]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [Rey.Mouse]::mouse_event(4,0,0,0,[UIntPtr]::Zero)`);
+}
+async function searchFiles(query){
+  if(typeof query!=='string'||!query.trim())throw new Error('Kata pencarian kosong');
+  if(query.length>160)throw new Error('Kata pencarian terlalu panjang');
+  await ps(`Start-Process explorer.exe -ArgumentList ('search-ms:query='+[uri]::EscapeDataString('${query.replace(/'/g,"''")}'))`);
+}
 async function run(n){
   if(n==='screenshot')return screenshot();
   if(n==='lock')return spawn('rundll32.exe',['user32.dll,LockWorkStation']);
@@ -19,4 +34,4 @@ async function open(n){
   if(!Object.hasOwn(apps,n))throw new Error('Tidak diizinkan');
   await ps(`Start-Process '${apps[n]}'`);
 }
-module.exports={run,open,ps};
+module.exports={run,open,ps,typeText,clickAt,searchFiles};
