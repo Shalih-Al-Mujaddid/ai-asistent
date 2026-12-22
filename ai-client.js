@@ -62,13 +62,24 @@ BATAS KEMAMPUAN:
 Fakta tersimpan: ${facts.join('; ')}
 Catatan dokumen tersimpan: ${documents.map(d=>'['+d.name+'] '+d.summary).join('\n')}
 Riwayat percakapan terbaru (maksimal 20): ${history.slice(-20).map(h=>`U: ${h.user} | Rey: ${h.rey}`).join('\n')}`;
-    const browserIntent=!proactive&&/^\s*(?:(?:oi+|uy+)\s*)?(?:tolong\s+)?(buk|cari|kunj|telus|search|tab baru|tab kosong)/i.test(text||'');
+    const browserIntent=!proactive&&/\\b(?:buka|bukain|bukak|cari|search|youtube|yutub|brave|tab baru|putar|putarkan|mainkan|play|dengarkan)\\b/i.test(text||'');
     if(browserIntent){
-      // Perintah browser yang belum dikenali handler lokal tidak dikirim ke Gemini.
-      // Ini menghindari planner cloud yang lambat dan menjaga kontrol tetap di Brave.
-      const reply='Aku belum nangkep perintah browser itu. Coba bilang misalnya: “buka YouTube”, “buka Instagram di tab baru”, atau “cari tutorial JavaScript”.';
-      memory.add(text,reply);
-      return {text:reply,emotion:'neutral'};
+      try{
+        const plan=await planBrowser(text);
+        if(!plan.steps.length){
+          const reply=String(plan.reply||'Perintah itu belum bisa kulakukan di Brave.').slice(0,1000);
+          memory.add(text,reply);
+          return {text:reply,emotion:'neutral'};
+        }
+        await computer.executePlan(plan.steps);
+        const reply=String(plan.reply||'Perintah browser selesai dijalankan.').slice(0,1000);
+        memory.add(text,reply);
+        return {text:reply,emotion:'happy'};
+      }catch(e){
+        const reply='Aku belum berhasil menjalankan perintah browser itu: '+e.message;
+        memory.add(text,reply);
+        return {text:reply,emotion:'sad'};
+      }
     }
     let out=await gemini(parts,sys);
     const fact=out.match(/<fakta>([\s\S]*?)<\/fakta>/)?.[1];
