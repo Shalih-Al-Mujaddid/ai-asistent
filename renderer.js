@@ -208,7 +208,7 @@ function frame(){
   const bored=Date.now()-lastTalk>120000,sleepy=bored&&night();
   if(bored&&!night()&&n>yawnUntil+40000)yawnUntil=n+2500;
   const yawn=n<yawnUntil,run=running?Math.sin(t*16):0,waving=n<waveUntil;
-  const px=330*size,bounce=running?Math.abs(run)*18:n<hopUntil?Math.abs(Math.sin(t*9))*40:Math.sin(t*2)*2;
+  const px=innerHeight*0.5*size,bounce=running?Math.abs(run)*18:n<hopUntil?Math.abs(Math.sin(t*9))*40:Math.sin(t*2)*2;
   root.scale.setScalar(px/1.6);root.position.set(x,8+bounce,0);
   const lookX=sleepy?0:THREE.MathUtils.clamp((mouse.x-x)/900,-.6,.6);
   const lookY=sleepy?.4+Math.sin(t)*.08:THREE.MathUtils.clamp((mouse.y-(innerHeight-px))/1200,-.3,.3);
