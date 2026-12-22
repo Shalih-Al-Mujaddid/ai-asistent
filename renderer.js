@@ -5,8 +5,9 @@ import {createHandler} from './command-handler.js';
 const $=id=>document.getElementById(id),call=(n,a)=>window.rey.call(n,a),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const pick=a=>a[Math.random()*a.length|0],night=()=>{const h=new Date().getHours();return h>=23||h<5;};
 
-const gl=new THREE.WebGLRenderer({canvas:$('c'),alpha:true,antialias:true});
-gl.setSize(innerWidth,innerHeight);gl.setPixelRatio(devicePixelRatio);
+const gl=new THREE.WebGLRenderer({canvas:$('c'),alpha:true,antialias:false,powerPreference:'low-power'});
+gl.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));gl.setSize(innerWidth,innerHeight);
+addEventListener('resize',()=>{gl.setSize(innerWidth,innerHeight);cam.left=0;cam.right=innerWidth;cam.top=innerHeight;cam.bottom=0;cam.updateProjectionMatrix();});
 const scene=new THREE.Scene(),cam=new THREE.OrthographicCamera(0,innerWidth,innerHeight,0,-2000,2000);
 cam.position.z=1000;
 scene.add(new THREE.AmbientLight(0xffffff,1.2));const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(1,2,3);scene.add(sun);
@@ -24,7 +25,7 @@ async function loadModel(){
       const buf=await call('model',models[index]),loader=new GLTFLoader();
       loader.register(p=>new VRMLoaderPlugin(p));
       next=(await loader.parseAsync(new Uint8Array(buf).buffer,'')).userData.vrm;
-      VRMUtils.rotateVRM0(next);next.scene.traverse(o=>o.frustumCulled=false);
+      VRMUtils.rotateVRM0(next);
     }catch(e){console.error(e);}
   }
   if(vrm){root.remove(vrm.scene);VRMUtils.deepDispose(vrm.scene);}
@@ -202,6 +203,7 @@ addEventListener('mouseup',()=>{if(drag&&drag.moved<6)touch(drag.part);drag=null
 const clock=new THREE.Clock();let blinkAt=3;
 function frame(){
   requestAnimationFrame(frame);
+  if(hidden)return;
   const dt=clock.getDelta(),t=clock.elapsedTime,n=now();
   const bored=Date.now()-lastTalk>120000,sleepy=bored&&night();
   if(bored&&!night()&&n>yawnUntil+40000)yawnUntil=n+2500;
@@ -211,8 +213,11 @@ function frame(){
   const lookX=sleepy?0:THREE.MathUtils.clamp((mouse.x-x)/900,-.6,.6);
   const lookY=sleepy?.4+Math.sin(t)*.08:THREE.MathUtils.clamp((mouse.y-(innerHeight-px))/1200,-.3,.3);
   if(t>blinkAt+.15)blinkAt=t+3+Math.random()*2;
-  an.getByteTimeDomainData(wave);
-  const mouth=fakeTalk?Math.abs(Math.sin(t*12))*.6:Math.min(1,Math.sqrt(wave.reduce((a,v)=>a+(v-128)**2,0)/wave.length)/30);
+  let mouth=0;
+  if(speaking||fakeTalk){
+    if(!fakeTalk)an.getByteTimeDomainData(wave);
+    mouth=fakeTalk?Math.abs(Math.sin(t*12))*.6:Math.min(1,Math.sqrt(wave.reduce((a,v)=>a+(v-128)**2,0)/wave.length)/30);
+  }
   if(vrm){
     const s=vrm.meta.metaVersion==='0'?-1:1;
     const set=(name,rx=0,ry=0,rz=0)=>vrm.humanoid.getNormalizedBoneNode(name)?.rotation.set(rx*s,ry,rz*s);
