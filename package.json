@@ -1,0 +1,4 @@
+{"name":"rey-desktop","productName":"Rey Desktop","version":"1.0.0","main":"main.js",
+"scripts":{"start":"electron ."},
+"dependencies":{"@pixiv/three-vrm":"3.3.0","three":"0.170.0","msedge-tts":"2.0.0"},
+"devDependencies":{"electron":"33.2.1"}}

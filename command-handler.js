@@ -1,0 +1,36 @@
+export function createHandler(r){
+  const voices={imut:'imut',dewasa:'dewasa',berat:'dewasa',tante:'dewasa',normal:'normal'};
+  const action=(before,fn,after)=>r.action(before,fn,after);
+  const media=(k,msg)=>action('Oke sayang, sebentar ya~',()=>r.call('media',k),msg);
+  const table=[
+    [/^suara (imut|dewasa|berat|tante|normal)$/,m=>r.setVoice(voices[m[1]])],
+    [/^ganti( baju| karakter)?$/,()=>r.swap()],
+    [/^(gedein|perbesar)$/,()=>r.scale(1.15)],
+    [/^(kecilin|perkecil)$/,()=>r.scale(1/1.15)],
+    [/^(ukuran normal|reset ukuran)$/,()=>r.scale(0)],
+    [/^(diam|stop bicara|jangan berisik)$/,()=>r.silence()],
+    [/^(sembunyi dulu|ngumpet|pergi dulu)$/,()=>r.hide()],
+    [/^(muncul( lagi)?|sini)$/,()=>r.appear()],
+    [/^reset posisi$/,()=>r.reset()],
+    [/^(jangan lihat layar( dulu)?|tutup mata)$/,()=>r.eye(false)],
+    [/^(boleh lihat layar lagi|buka mata)$/,()=>r.eye(true)],
+    [/^(next( video| lagu)?|skip|lagu selanjutnya)$/,()=>media('next','Udah aku gantiin ya sayang~')],
+    [/^(back( lagu)?|(lagu|video) sebelumnya)$/,()=>media('prev','Udah balik ke sebelumnya ya sayang~')],
+    [/^(pause|jeda|stop lagu|lanjutin lagu|play)$/,()=>media('play','Udah ya sayang~')],
+    [/^(besar(in)? volume|volume naik)$/,()=>media('up','Volumenya udah naik ya sayang~')],
+    [/^(kecil(in)? volume|volume turun)$/,()=>media('down','Volumenya udah turun ya sayang~')],
+    [/^(mute|bisuin)$/,()=>media('mute','Udah ya sayang~')],
+    [/^screenshot$/,()=>media('screenshot','Screenshotnya ada di folder Pictures, sayang~')],
+    [/^(kunci layar|lock pc)$/,()=>media('lock','Udah aku kunci ya sayang~')],
+    [/^buka (chrome|vs code|explorer|notepad|kalkulator|spotify)$/,m=>action(`Siap sayang, aku bukain ${m[1]} sekarang!`,()=>r.call('open',m[1]),`${m[1]} udah kebuka ya sayang!`)],
+    [/^(?:puterin lagu|buka youtube) (.+)$/,m=>action('Siap sayang, aku cariin ya~',()=>r.call('youtube',m[1]),'Udah aku bukain di YouTube ya sayang~')],
+    [/^jam berapa( sekarang)?$/,()=>r.say(`Sekarang jam ${new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}, sayang~`)],
+    [/^set timer (\d+) (menit|jam)$/,m=>r.remind('waktunya habis',+m[1],m[2])],
+    [/^ingetin (?:aku )?(.+?) (\d+) (menit|jam)(?: lagi)?$/,m=>r.remind(m[1],+m[2],m[3])]
+  ];
+  return text=>{
+    const t=text.toLowerCase().replace(/[.,!?~]/g,' ').replace(/\b(u+y+|rey|tolong|dong|ya|sayang)\b/g,' ').replace(/\s+/g,' ').trim();
+    for(const [re,fn] of table){const m=t.match(re);if(m){fn(m);return true;}}
+    return false;
+  };
+}
