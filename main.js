@@ -1,7 +1,7 @@
 const {app,BrowserWindow,Tray,Menu,nativeImage,globalShortcut,ipcMain,screen,shell}=require('electron');
-const fs=require('fs'),path=require('path');
+const fs=require('fs'),path=require('path'),http=require('http');
 const media=require('./media-controller'),watcher=require('./screen-watcher'),memory=require('./memory-manager'),ai=require('./ai-client');
-let win,tray;
+let win,tray;\nconst terminalPending=new Map();let terminalSeq=0;\n
 app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
 if(!app.requestSingleInstanceLock())app.quit();
 const send=m=>win&&win.webContents.send('rey',m);
@@ -65,7 +65,7 @@ app.whenReady().then(()=>{
     {label:'Sembunyikan',click:()=>send('hide')},
     {label:'Auto-start Windows',type:'checkbox',checked:auto,click:i=>{autostart(i.checked);memory.save({autostart:i.checked});}},
     {label:'Keluar',click:()=>app.quit()}]));
-  globalShortcut.register('CommandOrControl+Shift+Z',show);
+  globalShortcut.register('CommandOrControl+Shift+Z',show);\n  ipcMain.on('rey-terminal-result',(e,{id,result,error})=>{const p=terminalPending.get(id);if(!p)return;terminalPending.delete(id);clearTimeout(p.timer);error?p.reject(new Error(error)):p.resolve(result);});\n  const server=http.createServer(async(req,res)=>{res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Access-Control-Allow-Origin','http://127.0.0.1');if(req.method!=='POST'||req.url!=='/command'){res.writeHead(404);return res.end(JSON.stringify({error:'Not found'}));}let body='';req.on('data',c=>{body+=c;if(body.length>8192){res.writeHead(413);res.end(JSON.stringify({error:'Perintah terlalu panjang'}));req.destroy();}});req.on('end',async()=>{try{const data=JSON.parse(body);if(typeof data.text!=='string'||!data.text.trim()||data.text.length>2000)throw new Error('Perintah kosong atau terlalu panjang');if(!win||win.isDestroyed())throw new Error('Aplikasi desktop belum berjalan');const id=++terminalSeq;const result=await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{terminalPending.delete(id);reject(new Error('Waktu eksekusi habis (60 detik)'));},60000);terminalPending.set(id,{resolve,reject,timer});win.webContents.send('rey-terminal-command',{id,text:data.text.trim()});});res.end(JSON.stringify({ok:true,result}));}catch(err){res.writeHead(400);res.end(JSON.stringify({ok:false,error:err.message}));}});});server.listen(47831,'127.0.0.1');app.on('before-quit',()=>server.close());
 });
 app.on('second-instance',(event,argv)=>{const url=argv.find(x=>x.startsWith('rey://auth/callback'));if(url)authCallback(url);if(win)show();});
 app.on('will-quit',()=>globalShortcut.unregisterAll());
