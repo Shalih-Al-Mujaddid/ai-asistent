@@ -52,7 +52,7 @@ rl.on('line', line => {
   // Prompt langsung tersedia lagi. Eksekusi tetap antre agar perintah
   // tidak saling bertabrakan saat Rey masih menyelesaikan perintah sebelumnya.
   queue = queue.then(() => sendCommand(text)).catch(error => {
-    console.error('\\nRey > Gagal:', error.message);
+    console.error('\nRey > Gagal:', error.message);
   });
   prompt();
 });
