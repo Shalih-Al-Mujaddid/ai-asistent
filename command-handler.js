@@ -27,6 +27,8 @@ export function createHandler(r){
     [/^(?:buka )?(?:tab baru|tab kosong) dan (?:cari|search) (.+)$/,m=>action('Siap, aku buka tab baru lalu cari di Brave ya~',async()=>{await r.call('browserTab');await r.call('browserSearch',m[1]);},'Tab baru dan pencariannya sudah kubuka di Brave ya~')],
     [/^(?:buka|kunjungi) (https?:\/\/\S+|[\w-]+(?:\.[\w-]+)+(?:\/\S*)?)$/,m=>action('Siap, aku buka di Brave ya~',()=>r.call('browserUrl',m[1]),'Situsnya sudah kubuka di Brave ya~')],
     [/^(?:cari|search) (.+?)(?: di brave| lewat brave)?$/,m=>action('Siap, aku carikan lewat Brave ya~',()=>r.call('browserSearch',m[1]),'Hasil pencariannya sudah kubuka di Brave ya~')],
+    [/^buka youtube di tab baru$/,()=>action('Siap, aku buka YouTube di tab baru ya~',async()=>{await r.call('browserTab');await r.call('browserUrl','https://www.youtube.com');},'YouTube sudah kubuka di tab baru ya~')],
+    [/^buka instagram(?: di tab baru)?$/,m=>action('Siap, aku buka Instagram di Brave ya~',async()=>{if(m[0].includes('tab baru'))await r.call('browserTab');await r.call('browserUrl','https://www.instagram.com');},'Instagram sudah kubuka di Brave ya~')],
     [/^buka youtube(?: (.+))?$/,m=>action('Siap sayang, aku bukain YouTube di Brave ya~',()=>r.call('browserUrl',m[1]?'https://www.youtube.com/results?search_query='+encodeURIComponent(m[1]):'https://www.youtube.com'),'YouTube sudah kubuka di Brave ya~')],
     [/^jam berapa( sekarang)?$/,()=>r.say(`Sekarang jam ${new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}, sayang~`)],
     [/^set timer (\d+) (menit|jam)$/,m=>r.remind('waktunya habis',+m[1],m[2])],
