@@ -47,7 +47,7 @@ Riwayat percakapan terbaru (maksimal 20): ${history.slice(-20).map(h=>`U: ${h.us
     if(taskIntent&&computer){
       try{
         const planText=await gemini(parts,sys+`
-Jika pengguna meminta tindakan komputer, balas HANYA JSON valid dengan bentuk {"steps":[...],"reply":"..."}.
+Jika pengguna meminta tindakan komputer, termasuk mencari atau memutar lagu di Spotify, balas HANYA JSON valid dengan bentuk {"steps":[...],"reply":"..."}.
 Langkah yang diizinkan:
 - {"action":"open","app":"chrome|vs code|explorer|notepad|kalkulator|spotify"}
 - {"action":"shortcut","key":"ctrl_l|ctrl_t|ctrl_f"}
