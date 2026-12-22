@@ -4,7 +4,8 @@
   "version": "1.0.0",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "control": "node terminal-control.js"
   },
   "dependencies": {
     "@pixiv/three-vrm": "3.3.0",
