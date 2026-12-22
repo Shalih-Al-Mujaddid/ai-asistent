@@ -9,6 +9,30 @@ async function gemini(parts,system){
   if(!r.ok)throw new Error(j.error?.message||r.status);
   return (j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim();
 }
+async function planBrowser(text){
+  const instruction=`Ubah permintaan pengguna menjadi rencana tindakan browser Brave yang aman. Balas JSON valid saja dengan bentuk {"steps":[...],"reply":"..."}.
+Langkah yang diizinkan:
+- {"action":"open","app":"brave"}
+- {"action":"shortcut","key":"ctrl_l"}
+- {"action":"type","text":"..."}
+- {"action":"enter"}
+- {"action":"wait","ms":800}
+Batas maksimal 6 langkah. Jangan pernah mengontrol aplikasi selain Brave. Jangan menghapus data, mengirim pesan, membeli, login, mengisi kredensial, atau mengirim formulir. Untuk pencarian YouTube, navigasikan dengan urutan buka Brave, Ctrl+L, ketik URL hasil pencarian YouTube yang sudah di-encode, lalu Enter. Jangan mengklaim video sudah diputar; membuka hasil pencarian bukan berarti memulai pemutaran. Jika permintaan tidak bisa dijalankan melalui langkah yang diizinkan, kembalikan steps kosong dan jelaskan singkat.`;
+  const raw=await gemini([{text:instruction+"\nPermintaan: "+String(text).slice(0,1800)}],"Kamu adalah planner tindakan browser. Keluarkan JSON valid tanpa markdown atau teks tambahan.");
+  let parsed;
+  try{parsed=JSON.parse(raw.replace(/^\`\`\`(?:json)?\s*/i,'').replace(/\s*\`\`\`$/,''));}
+  catch{throw new Error('AI mengirim rencana yang formatnya tidak valid');}
+  if(!parsed||!Array.isArray(parsed.steps)||parsed.steps.length>6)throw new Error('Struktur rencana AI tidak valid');
+  const allowed=parsed.steps.every(s=>s&&(
+    (s.action==='open'&&s.app==='brave')||
+    (s.action==='shortcut'&&s.key==='ctrl_l')||
+    (s.action==='type'&&typeof s.text==='string'&&s.text.length<=1800)||
+    s.action==='enter'||
+    (s.action==='wait'&&Number.isFinite(Number(s.ms)))
+  ));
+  if(!allowed)throw new Error('Rencana berisi tindakan yang tidak diizinkan');
+  return parsed;
+}
 module.exports={
   init(dir,m,w,control){memory=m;watcher=w;computer=control;
     try{for(const l of fs.readFileSync(path.join(dir,'.env'),'utf8').split(/\r?\n/)){const x=l.match(/^\s*(\w+)\s*=\s*(.*?)\s*$/);if(x)env[x[1]]=x[2];}}catch{}},
@@ -52,7 +76,7 @@ Riwayat percakapan terbaru (maksimal 20): ${history.slice(-20).map(h=>`U: ${h.us
     out=out.replace(/<fakta>[\s\S]*?<\/fakta>/g,'').replace(/<catatan_dokumen>[\s\S]*?<\/catatan_dokumen>/g,'').trim();
     const emotion=out.match(/^\[(\w+)\]/)?.[1]||'neutral';
     out=out.replace(/\[(happy|surprised|neutral|sad|angry|relaxed)\]/g,'').trim();
-    memory.add(proactive?'(sapaan)':text,out,fact);
+    memory.add(proactive?'(sapaan)':text,out,fact);\n    if(docNote)memory.addDocument('Catatan percakapan',docNote);
     return {text:out,emotion};
   }
 };
