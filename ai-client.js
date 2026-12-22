@@ -33,8 +33,8 @@ Riwayat percakapan terbaru (maksimal 20): ${history.slice(-20).map(h=>`U: ${h.us
         const file=await computer.readFile();
         if(!file)return {text:'Oke, pemilihan file-nya dibatalkan ya.',emotion:'neutral'};
         if(file.kind==='binary')parts.push({inlineData:{mimeType:file.mimeType,data:file.data}});
-        else parts.push({text:'Isi file '+file.name+':\\n'+file.content});
-        parts[0].text=(parts[0].text||'')+'\\nTolong baca dan pahami file yang dipilih: '+file.name+'. Jawab berdasarkan isinya, jangan mengarang.';
+        else parts.push({text:'Isi file '+file.name+':\n'+file.content});
+        parts[0].text=(parts[0].text||'')+'\nTolong baca dan pahami file yang dipilih: '+file.name+'. Jawab berdasarkan isinya, jangan mengarang.';
       }catch(e){
         console.error('File reading:',e);
         return {text:'Aku belum bisa membaca file itu: '+e.message,emotion:'sad'};
