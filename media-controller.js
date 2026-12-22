@@ -60,8 +60,12 @@ function braveExecutable(){
     "if(-not $exe){throw 'Brave Browser tidak ditemukan di komputer ini'};";
 }
 async function launchBrave(args){
+  if(!Array.isArray(args))throw new Error('Argumen Brave tidak valid');
   const quoted=args.map(v=>"'"+String(v).replace(/'/g,"''")+"'").join(",");
-  await ps(braveExecutable()+"Start-Process -FilePath $exe -ArgumentList @("+quoted+") | Out-Null");
+  const start=args.length
+    ? "Start-Process -FilePath $exe -ArgumentList @("+quoted+") | Out-Null"
+    : "Start-Process -FilePath $exe | Out-Null";
+  await ps(braveExecutable()+start);
 }
 async function browserFocus(){
   await launchBrave([]);
