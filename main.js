@@ -36,6 +36,7 @@ const api={
   browserTab:()=>media.browserTab(),
   browserUrl:url=>media.browserUrl(url),
   browserSearch:q=>media.browserSearch(q),
+  executePlan:steps=>media.executePlan(steps),
   active:()=>watcher.activeTitle(),
   eye:v=>watcher.setEnabled(v),
   ignore:v=>win.setIgnoreMouseEvents(v,{forward:true}),
