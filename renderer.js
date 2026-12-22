@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {VRMLoaderPlugin,VRMUtils} from '@pixiv/three-vrm';
-import {createHandler} from './command-handler.js';\nimport {getAccount,loginGoogle,handleAuthCallback,restoreCloudMemory,syncTurn,logout} from './account.js';
+import {createHandler} from './command-handler.js';
+import {getAccount,loginGoogle,handleAuthCallback,restoreCloudMemory,syncTurn,logout} from './account.js';
 const $=id=>document.getElementById(id),call=(n,a)=>window.rey.call(n,a),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const pick=a=>a[Math.random()*a.length|0],night=()=>{const h=new Date().getHours();return h>=23||h<5;};
 
@@ -259,7 +260,12 @@ setInterval(async()=>{
   try{const a=await call('ask',{proactive:true});say(a.text,a.emotion);}catch(e){console.error(e);}
 },15000);
 
-$('googleLogin').onclick=async()=>{try{$('googleLogin').disabled=true;$('accountStatus').textContent='Membuka login Google...';await loginGoogle();}catch(e){$('accountStatus').textContent='Login gagal: '+e.message;$('googleLogin').disabled=false;}};\n$('accountLogout').onclick=async()=>{try{await logout();$('accountPanel').style.display='flex';$('accountLogout').hidden=true;$('googleLogin').hidden=false;$('accountStatus').textContent='Kamu keluar. Login lagi untuk sinkronisasi memori.';}catch(e){$('accountStatus').textContent=e.message;}};\nasync function signedIn(user){$('accountStatus').textContent='Login sebagai '+(user.email||'akun Google')+'. Memuat memori...';$('googleLogin').hidden=true;$('accountLogout').hidden=false;try{await restoreCloudMemory();$('accountStatus').textContent='Memori Rey tersinkron. Akun: '+(user.email||'Google');$('accountPanel').style.display='none';}catch(e){console.error(e);$('accountStatus').textContent='Login berhasil, tetapi memori gagal dimuat: '+e.message;}}\nwindow.rey.onAuth(async url=>{try{const user=await handleAuthCallback(url);await signedIn(user);}catch(e){$('accountStatus').textContent='Callback login gagal: '+e.message;$('googleLogin').disabled=false;}});\nconst existingUser=await getAccount();if(existingUser)await signedIn(existingUser);else $('accountPanel').style.display='flex';\nconst mem=await call('memory');voice=prosody[mem.voice]?mem.voice:'dewasa';size=mem.size||1;
+$('googleLogin').onclick=async()=>{try{$('googleLogin').disabled=true;$('accountStatus').textContent='Membuka login Google...';await loginGoogle();}catch(e){$('accountStatus').textContent='Login gagal: '+e.message;$('googleLogin').disabled=false;}};
+$('accountLogout').onclick=async()=>{try{await logout();$('accountPanel').style.display='flex';$('accountLogout').hidden=true;$('googleLogin').hidden=false;$('accountStatus').textContent='Kamu keluar. Login lagi untuk sinkronisasi memori.';}catch(e){$('accountStatus').textContent=e.message;}};
+async function signedIn(user){$('accountStatus').textContent='Login sebagai '+(user.email||'akun Google')+'. Memuat memori...';$('googleLogin').hidden=true;$('accountLogout').hidden=false;try{await restoreCloudMemory();$('accountStatus').textContent='Memori Rey tersinkron. Akun: '+(user.email||'Google');$('accountPanel').style.display='none';}catch(e){console.error(e);$('accountStatus').textContent='Login berhasil, tetapi memori gagal dimuat: '+e.message;}}
+window.rey.onAuth(async url=>{try{const user=await handleAuthCallback(url);await signedIn(user);}catch(e){$('accountStatus').textContent='Callback login gagal: '+e.message;$('googleLogin').disabled=false;}});
+const existingUser=await getAccount();if(existingUser)await signedIn(existingUser);else $('accountPanel').style.display='flex';
+const mem=await call('memory');voice=prosody[mem.voice]?mem.voice:'dewasa';size=mem.size||1;
 models=await call('models');await loadModel();frame();
 const h=new Date().getHours();
 say(night()?'Udah larut nih sayang, jangan lupa tidur ya~':`Selamat ${h<11?'pagi':h<18?'siang':'malam'} sayang~`);
