@@ -80,7 +80,7 @@ async function run(n){
   if(n==='lock')return spawn('rundll32.exe',['user32.dll,LockWorkStation']);
   if(keys[n])for(let i=0;i<(n==='up'||n==='down'?4:1);i++)await key(keys[n]);
 }
-const apps={chrome:'chrome','vs code':'code',explorer:'explorer',notepad:'notepad',kalkulator:'calc',spotify:'spotify:'};
+const apps={chrome:'chrome','vs code':'code',explorer:'explorer',notepad:'notepad',kalkulator:'calc',spotify:'spotify:',whatsapp:'whatsapp:'};
 async function open(n){
   if(!Object.hasOwn(apps,n))throw new Error('Tidak diizinkan');
   await ps(`Start-Process '${apps[n]}'`);
