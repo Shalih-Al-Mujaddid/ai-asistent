@@ -29,9 +29,11 @@ Fakta tersimpan: ${facts.join('; ')}
 Catatan dokumen tersimpan: ${documents.map(d=>'['+d.name+'] '+d.summary).join('\n')}
 Riwayat percakapan terbaru (maksimal 20): ${history.slice(-20).map(h=>`U: ${h.user} | Rey: ${h.rey}`).join('\n')}`;
     const fileIntent=!proactive&&/(\b(baca|bacain|bukakan|analisis|analisa|ringkas|rangkum|jelaskan isi|pahami)\b).*(\b(file|dokumen|pdf|gambar|foto|word|txt|markdown|html|csv|json)\b)|(\b(file|dokumen|pdf|gambar|foto|word)\b).*(\b(baca|analisis|analisa|ringkas|rangkum|jelaskan)\b)/i.test(text||'');
+    let selectedFile=null;
     if(fileIntent&&computer){
       try{
         const file=await computer.readFile();
+        selectedFile=file;
         if(!file)return {text:'Oke, pemilihan file-nya dibatalkan ya.',emotion:'neutral'};
         if(file.kind==='binary')parts.push({inlineData:{mimeType:file.mimeType,data:file.data}});
         else parts.push({text:'Isi file '+file.name+':\n'+file.content});
@@ -69,7 +71,7 @@ Buat maksimal 6 langkah aman dan berurutan. Untuk mencari web melalui Chrome, bu
     const fact=out.match(/<fakta>([\s\S]*?)<\/fakta>/)?.[1];
     const docNote=out.match(/<catatan_dokumen>([\s\S]*?)<\/catatan_dokumen>/)?.[1];
     out=out.replace(/<fakta>[\s\S]*?<\/fakta>/g,'').replace(/<catatan_dokumen>[\s\S]*?<\/catatan_dokumen>/g,'').trim();
-    if(fileIntent&&docNote)memory.addDocument(file?.name||'Dokumen',docNote);
+    if(fileIntent&&docNote)memory.addDocument(selectedFile?.name||'Dokumen',docNote);
     const emotion=out.match(/^\[(\w+)\]/)?.[1]||'neutral';
     out=out.replace(/\[(happy|surprised|neutral|sad|angry|relaxed)\]/g,'').trim();
     memory.add(proactive?'(sapaan)':text,out,fact);
