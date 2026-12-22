@@ -265,4 +265,10 @@ const mem=await call('memory');voice=prosody[mem.voice]?mem.voice:'dewasa';size=
 models=await call('models');await loadModel();frame();
 const h=new Date().getHours();
 say(night()?'Udah larut nih sayang, jangan lupa tidur ya~':`Selamat ${h<11?'pagi':h<18?'siang':'malam'} sayang~`);
-// Mode pengujian terminal: mikrofon dinonaktifkan sementara.\nwindow.rey.onTerminalCommand(async({id,text})=>{\n  terminalMode=true;\n  try{const result=await handle(text,true,true);window.rey.terminalResult({id,result:result||'Perintah diteruskan ke pengendali.'});}\n  catch(e){window.rey.terminalResult({id,error:e.message});}\n});\n$('mic').textContent='Terminal control aktif';
+// Mode pengujian terminal: mikrofon dinonaktifkan sementara.
+window.rey.onTerminalCommand(async({id,text})=>{
+  terminalMode=true;
+  try{const result=await handle(text,true,true);window.rey.terminalResult({id,result:result||'Perintah diteruskan ke pengendali.'});}
+  catch(e){window.rey.terminalResult({id,error:e.message});}
+});
+$('mic').textContent='Terminal control aktif';
