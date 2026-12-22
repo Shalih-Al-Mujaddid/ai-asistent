@@ -86,11 +86,10 @@ async function executePlan(steps){
   for(const step of steps){
     if(!step||typeof step!=='object')throw new Error('Langkah tidak valid');
     if(step.action==='open'&&step.app==='brave'){
-      await open('brave');results.push('Membuka Brave');
+      await browserFocus();results.push('Membuka Brave');
     }else if(step.action==='shortcut'){
       const allowed={ctrl_l:'^l',ctrl_t:'^t'};
       if(!Object.hasOwn(allowed,step.key))throw new Error('Shortcut browser tidak diizinkan');
-      await open('brave');
       await ps(`Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('${allowed[step.key]}')`);results.push('Menjalankan shortcut '+step.key+' di Brave');
     }else if(step.action==='type'){
       await typeText(String(step.text||''));results.push('Mengetik di Brave');
