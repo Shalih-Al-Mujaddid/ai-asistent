@@ -4,7 +4,7 @@ const media=require('./media-controller'),watcher=require('./screen-watcher'),me
 let win,tray;
 app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
 if(!app.requestSingleInstanceLock())app.quit();
-const send=m=>win.webContents.send('rey',m);
+const send=m=>win&&win.webContents.send('rey',m);\nlet pendingAuthUrl=null;\nconst authCallback=url=>{if(!url||!url.startsWith('rey://auth/callback'))return;pendingAuthUrl=url;if(win)win.webContents.send('rey-auth',url);};\napp.setAsDefaultProtocolClient('rey');\napp.on('open-url',(event,url)=>{event.preventDefault();authCallback(url);});
 const show=()=>{win.showInactive();send('show');};
 const autostart=on=>app.setLoginItemSettings({openAtLogin:on,path:process.execPath,args:app.isPackaged?[]:[`"${app.getAppPath()}"`]});
 
@@ -35,7 +35,7 @@ const api={
   focusable:()=>win.focus(),
   hide:()=>win.hide(),
   show:()=>win.showInactive(),
-  quit:()=>app.quit()
+  openExternal:url=>shell.openExternal(url),\n  quit:()=>app.quit()
 };
 app.whenReady().then(()=>{
   memory.init(path.join(app.getPath('userData'),'memory.json'));
@@ -46,7 +46,7 @@ app.whenReady().then(()=>{
   win.setAlwaysOnTop(true,'screen-saver');
   win.setIgnoreMouseEvents(true,{forward:true});
   win.webContents.session.setPermissionRequestHandler((w,p,cb)=>cb(p==='media'));
-  win.loadFile('index.html');
+  win.loadFile('index.html').then(()=>{if(pendingAuthUrl){win.webContents.send('rey-auth',pendingAuthUrl);pendingAuthUrl=null;}});
   ipcMain.handle('rey',(e,name,arg)=>Object.hasOwn(api,name)?api[name](arg):null);
   let auto=memory.load().autostart!==false;autostart(auto);
   const px=Buffer.alloc(16*16*4);for(let i=0;i<px.length;i+=4)px.set([255,210,0,255],i);
@@ -59,5 +59,5 @@ app.whenReady().then(()=>{
     {label:'Keluar',click:()=>app.quit()}]));
   globalShortcut.register('CommandOrControl+Shift+Z',show);
 });
-app.on('second-instance',()=>win&&show());
+app.on('second-instance',(event,argv)=>{const url=argv.find(x=>x.startsWith('rey://auth/callback'));if(url)authCallback(url);if(win)show();});
 app.on('will-quit',()=>globalShortcut.unregisterAll());
