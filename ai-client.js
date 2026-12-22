@@ -24,7 +24,7 @@ Gunakan fakta dan riwayat berikut untuk menghubungkan percakapan lama dengan per
 Fakta tersimpan: ${facts.join('; ')}
 Catatan dokumen tersimpan: ${documents.map(d=>'['+d.name+'] '+d.summary).join('\n')}
 Riwayat percakapan terbaru (maksimal 20): ${history.slice(-20).map(h=>`U: ${h.user} | Rey: ${h.rey}`).join('\n')}`;
-    const browserIntent=!proactive&&/\\b(buka|bukain|kunjungi|cari|search|tab baru|tab kosong)\\b/i.test(text||'');
+    const browserIntent=!proactive&&/(buka|bukain|kunjungi|cari|search|tab baru|tab kosong)/i.test(text||'');
     if(browserIntent){
       // Perintah browser yang belum dikenali handler lokal tidak dikirim ke Gemini.
       // Ini menghindari planner cloud yang lambat dan menjaga kontrol tetap di Brave.
