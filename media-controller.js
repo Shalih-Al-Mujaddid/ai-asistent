@@ -53,16 +53,32 @@ function braveFocusScript(tail){
 async function browserFocus(){
   await ps(braveFocusScript(''));
 }
+function braveExecutable(){
+  const candidates=[
+    "$env:ProgramFiles\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
+    "${env:ProgramFiles(x86)}\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
+    "$env:LOCALAPPDATA\\BraveSoftware\\Brave-Browser\\Application\\brave.exe"
+  ];
+  return "$exe=$null;foreach($candidate in @("+candidates.map(x=>"'"+x+"'").join(",")+")){"+
+    "$expanded=[Environment]::ExpandEnvironmentVariables($candidate);if(Test-Path -LiteralPath $expanded){$exe=$expanded;break}};"+
+    "if(-not $exe){$cmd=Get-Command brave.exe -ErrorAction SilentlyContinue;if($cmd){$exe=$cmd.Source}};"+
+    "if(-not $exe){throw 'Brave Browser tidak ditemukan di komputer ini'};";
+}
+async function launchBrave(args){
+  const quoted=args.map(v=>"'"+String(v).replace(/'/g,"''")+"'").join(",");
+  await ps(braveExecutable()+"Start-Process -FilePath $exe -ArgumentList @("+quoted+") | Out-Null");
+}
+async function browserFocus(){
+  await launchBrave([]);
+}
 async function browserTab(){
-  // Gunakan argumen Brave, bukan simulasi keyboard yang bisa tertahan overlay Rey.
-  await ps("Start-Process -FilePath 'brave' -ArgumentList @('--new-tab','about:blank')");
+  await launchBrave(['--new-tab','about:blank']);
 }
 async function browserUrl(value){
   const url=String(value||'').trim();
   if(!url||url.length>2000)throw new Error('Alamat situs tidak valid');
   const target=/^https?:\\/\\//i.test(url)?url:'https://'+url;
-  const quoted="'"+target.replace(/'/g,"''")+"'";
-  await ps("Start-Process -FilePath 'brave' -ArgumentList @('--new-tab',"+quoted+")");
+  await launchBrave(['--new-tab',target]);
 }
 async function browserSearch(query){
   const q=String(query||'').trim();
