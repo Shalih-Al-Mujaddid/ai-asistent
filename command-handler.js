@@ -1,7 +1,58 @@
 export function createHandler(r){
   const voices={imut:'imut',dewasa:'dewasa',berat:'dewasa',tante:'dewasa',normal:'normal'};
   const action=(before,fn,after)=>r.action(before,fn,after);
-  const media=(k,msg)=>action('Oke sayang, sebentar ya~',()=>r.call('media',k),msg);
+
+  // Koreksi typo ringan untuk kata kerja dan nama situs yang umum.
+  const aliases={
+    bukain:'buka', bukak:'buka', buk:'buka', bukaa:'buka', bukainnya:'buka',
+    carii:'cari', nyari:'cari', searchh:'search',
+    tabbaruu:'tabbaru', tabbru:'tabbaru',
+    yt:'youtube', yutub:'youtube', youtub:'youtube',
+    ig:'instagram', instgram:'instagram', instagran:'instagram', instagrm:'instagram',
+    gogle:'google', googl:'google', facebok:'facebook', twiter:'twitter',
+    tiktokk:'tiktok', tokopediaa:'tokopedia', shopee:'shopee'
+  };
+  const sites={
+    youtube:'https://www.youtube.com', instagram:'https://www.instagram.com',
+    google:'https://www.google.com', facebook:'https://www.facebook.com',
+    twitter:'https://x.com', x:'https://x.com', tiktok:'https://www.tiktok.com',
+    github:'https://github.com', gmail:'https://mail.google.com',
+    whatsapp:'https://web.whatsapp.com', wikipedia:'https://www.wikipedia.org',
+    reddit:'https://www.reddit.com', discord:'https://discord.com/app',
+    tokopedia:'https://www.tokopedia.com', shopee:'https://shopee.co.id'
+  };
+  const distance=(a,b)=>{
+    const row=Array.from({length:b.length+1},(_,i)=>i);
+    for(let i=1;i<=a.length;i++){
+      let prev=row[0];row[0]=i;
+      for(let j=1;j<=b.length;j++){
+        const v=row[j];
+        row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));
+        prev=v;
+      }
+    }
+    return row[b.length];
+  };
+  const fixWord=w=>{
+    if(aliases[w])return aliases[w];
+    const keys=['buka','cari','search','tabbaru','youtube','instagram','google','facebook','twitter','tiktok','github','gmail','whatsapp','wikipedia','reddit','discord','tokopedia','shopee'];
+    let best=w,score=3;
+    for(const k of keys){
+      const d=distance(w,k),limit=k.length<5?1:2;
+      if(d<=limit&&d<score){best=k;score=d;}
+    }
+    return best;
+  };
+  const normalize=s=>String(s||'').toLowerCase()
+    .replace(/[.,!?~]/g,' ').replace(/\b(o+i+|u+y+|tolong|dong|ya|sayang|please)\b/g,' ')
+    .replace(/\s+/g,' ').trim().split(' ').map(fixWord).join(' ');
+  const openSite=(site,newTab)=>{
+    const url=sites[site]||(/^https?:\/\//i.test(site)?site:/^[\w-]+(?:\.[\w-]+)+(?:\/.*)?$/.test(site)?'https://'+site:'https://'+site+'.com');
+    return action('Siap, aku buka '+site+' di Brave ya~',async()=>{
+      if(newTab)await r.call('browserTab');
+      await r.call('browserUrl',url);
+    },site+' sudah kubuka di Brave~');
+  };
   const table=[
     [/^suara (imut|dewasa|berat|tante|normal)$/,m=>r.setVoice(voices[m[1]])],
     [/^ganti( baju| karakter)?$/,()=>r.swap()],
@@ -14,36 +65,39 @@ export function createHandler(r){
     [/^reset posisi$/,()=>r.reset()],
     [/^(jangan lihat layar( dulu)?|tutup mata)$/,()=>r.eye(false)],
     [/^(boleh lihat layar lagi|buka mata)$/,()=>r.eye(true)],
-    [/^(next( video| lagu)?|skip|lagu selanjutnya)$/,()=>media('next','Udah aku gantiin ya sayang~')],
-    [/^(back( lagu)?|(lagu|video) sebelumnya)$/,()=>media('prev','Udah balik ke sebelumnya ya sayang~')],
-    [/^(pause|jeda|stop lagu|lanjutin lagu|play)$/,()=>media('play','Udah ya sayang~')],
-    [/^(besar(in)? volume|volume naik)$/,()=>media('up','Volumenya udah naik ya sayang~')],
-    [/^(kecil(in)? volume|volume turun)$/,()=>media('down','Volumenya udah turun ya sayang~')],
-    [/^(mute|bisuin)$/,()=>media('mute','Udah ya sayang~')],
-    [/^screenshot$/,()=>media('screenshot','Screenshotnya ada di folder Pictures, sayang~')],
-    [/^(kunci layar|lock pc)$/,()=>media('lock','Udah aku kunci ya sayang~')],
-    [/^(?:buka|jalankan) brave$/,()=>action('Siap sayang, aku bukain Brave ya~',()=>r.call('open','brave'),'Brave sudah kubuka ya sayang~')],
-    [/^(?:buka|buat) (?:tab baru|tab kosong)$/,()=>action('Siap, aku buka tab baru di Brave~',()=>r.call('browserTab'),'Tab baru sudah terbuka ya~')],
-    [/^(?:buka )?(?:tab baru|tab kosong) dan (?:cari|search) (.+)$/,m=>action('Siap, aku buka tab baru lalu cari di Brave ya~',async()=>{await r.call('browserTab');await r.call('browserSearch',m[1]);},'Tab baru dan pencariannya sudah kubuka di Brave ya~')],
-    [/^(?:buka|kunjungi) (https?:\/\/\S+|[\w-]+(?:\.[\w-]+)+(?:\/\S*)?)$/,m=>action('Siap, aku buka di Brave ya~',()=>r.call('browserUrl',m[1]),'Situsnya sudah kubuka di Brave ya~')],
-    [/^(?:cari|search) (.+?)(?: di brave| lewat brave)?$/,m=>action('Siap, aku carikan lewat Brave ya~',()=>r.call('browserSearch',m[1]),'Hasil pencariannya sudah kubuka di Brave ya~')],
-    [/^buka youtube di tab baru$/,()=>action('Siap, aku buka YouTube di tab baru ya~',async()=>{await r.call('browserTab');await r.call('browserUrl','https://www.youtube.com');},'YouTube sudah kubuka di tab baru ya~')],
-    [/^buka instagram(?: di tab baru)?$/,m=>action('Siap, aku buka Instagram di Brave ya~',async()=>{if(m[0].includes('tab baru'))await r.call('browserTab');await r.call('browserUrl','https://www.instagram.com');},'Instagram sudah kubuka di Brave ya~')],
-    [/^buka youtube(?: (.+))?$/,m=>action('Siap sayang, aku bukain YouTube di Brave ya~',()=>r.call('browserUrl',m[1]?'https://www.youtube.com/results?search_query='+encodeURIComponent(m[1]):'https://www.youtube.com'),'YouTube sudah kubuka di Brave ya~')],
-    [/^jam berapa( sekarang)?$/,()=>r.say(`Sekarang jam ${new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}, sayang~`)],
-    [/^set timer (\d+) (menit|jam)$/,m=>r.remind('waktunya habis',+m[1],m[2])],
-    [/^ingetin (?:aku )?(.+?) (\d+) (menit|jam)(?: lagi)?$/,m=>r.remind(m[1],+m[2],m[3])]
+    [/^jam berapa( sekarang)?$/,()=>r.say(`Sekarang jam ${new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}, sayang~`)]
   ];
   return text=>{
-    const raw=String(text||'').trim();
-    let m=raw.match(/^ketik\s+([\s\S]+)$/i);
-    if(m){action('Siap, aku ketikkan ya~',()=>r.call('typeText',m[1]),'Teksnya sudah aku ketik.');return true;}
-    m=raw.match(/^(cari|search) file (.+)$/i);
-    if(m){action('Aku cari file-nya dulu ya~',()=>r.call('searchFiles',m[2]),'Hasil pencariannya sudah kubuka.');return true;}
-    m=raw.match(/^klik (\d{1,5})[ ,]+(\d{1,5})$/i);
-    if(m){action('Oke, aku klik koordinat itu ya~',()=>r.call('clickAt',{x:+m[1],y:+m[2]}),'Sudah aku klik.');return true;}
-    const t=raw.toLowerCase().replace(/[.,!?~]/g,' ').replace(/\b(o+i+|u+y+|tolong|dong|ya|sayang)\b/g,' ').replace(/\s+/g,' ').trim();
-    for(const [re,fn] of table){const m=t.match(re);if(m){return fn(m)??true;}}
+    const t=normalize(text);
+    if(!t)return false;
+
+    // Buka tab kosong.
+    if(/^(?:buka |buat )?(?:tab baru|tab kosong|tabbaru)$/.test(t))
+      return action('Siap, aku buka tab baru di Brave~',()=>r.call('browserTab'),'Tab baru sudah terbuka~');
+
+    // Tab baru lalu cari kata/frasa.
+    let m=t.match(/^(?:buka )?(?:tab baru|tab kosong|tabbaru) dan (?:cari|search) (.+)$/);
+    if(m)return action('Siap, aku buka tab baru lalu cari di Brave~',async()=>{
+      await r.call('browserTab');await r.call('browserSearch',m[1]);
+    },'Hasil pencariannya sudah kubuka di tab baru~');
+
+    // Cari di tab aktif Brave.
+    m=t.match(/^(?:cari|search) (.+?)(?: di brave| lewat brave)?$/);
+    if(m)return action('Siap, aku cari lewat Brave~',()=>r.call('browserSearch',m[1]),'Hasil pencariannya sudah kubuka~');
+
+    // Buka alamat langsung.
+    m=t.match(/^(?:buka|kunjungi) (https?:\/\/\S+|[\w-]+(?:\.[\w-]+)+(?:\/\S*)?)(?: di tab baru)?$/);
+    if(m)return openSite(m[1],/ di tab baru$/.test(t));
+
+    // Buka situs yang dikenal, termasuk alias/typo.
+    m=t.match(/^(?:buka|jalankan|kunjungi) ([a-z0-9-]+)(?: di (?:tab )?baru)?$/);
+    if(m)return openSite(m[1],/ di (?:tab )?baru$/.test(t));
+
+    // Frasa percakapan sederhana seperti "tolong bukain IG tab baru".
+    m=t.match(/^(?:aku mau |tolong )?(?:buka|kunjungi) ([a-z0-9-]+) (?:tab baru|di tab baru)$/);
+    if(m)return openSite(m[1],true);
+
+    for(const [re,fn] of table){const hit=t.match(re);if(hit)return fn(hit)??true;}
     return false;
   };
 }
