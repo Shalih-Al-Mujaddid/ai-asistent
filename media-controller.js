@@ -1,5 +1,5 @@
 const {execFile,spawn}=require('child_process');
-const {app,desktopCapturer,screen}=require('electron');
+const {app,desktopCapturer,screen,dialog}=require('electron');
 const fs=require('fs'),path=require('path');
 const ps=script=>new Promise((ok,no)=>execFile('powershell.exe',['-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(script,'utf16le').toString('base64')],{windowsHide:true,timeout:8000},(e,out)=>e?no(e):ok(out.trim())));
 const key=k=>ps(`Add-Type -Name K -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte k,byte s,uint f,System.UIntPtr e);';[W.K]::keybd_event(${k},0,1,[UIntPtr]::Zero);[W.K]::keybd_event(${k},0,3,[UIntPtr]::Zero)`);
@@ -23,6 +23,21 @@ async function searchFiles(query){
   if(typeof query!=='string'||!query.trim())throw new Error('Kata pencarian kosong');
   if(query.length>160)throw new Error('Kata pencarian terlalu panjang');
   await ps(`Start-Process explorer.exe -ArgumentList ('search-ms:query='+[uri]::EscapeDataString('${query.replace(/'/g,"''")}'))`);
+}
+
+async function readFile(){
+  const result=await dialog.showOpenDialog({title:'Pilih file untuk dibaca Rey',properties:['openFile'],filters:[
+    {name:'Dokumen dan gambar',extensions:['pdf','txt','md','markdown','html','htm','csv','json','png','jpg','jpeg','webp']},
+    {name:'Semua file',extensions:['*']}
+  ]});
+  if(result.canceled||!result.filePaths.length)return null;
+  const file=result.filePaths[0],ext=path.extname(file).toLowerCase(),stat=fs.statSync(file);
+  if(stat.size>15*1024*1024)throw new Error('Ukuran file maksimal 15 MB');
+  const binaryTypes={'.pdf':'application/pdf','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp'};
+  if(binaryTypes[ext])return {name:path.basename(file),mimeType:binaryTypes[ext],data:fs.readFileSync(file).toString('base64'),kind:'binary'};
+  if(!['.txt','.md','.markdown','.html','.htm','.csv','.json'].includes(ext))throw new Error('Format ini belum didukung. Pilih PDF, gambar, TXT, Markdown, HTML, CSV, atau JSON.');
+  if(stat.size>1024*1024)throw new Error('Dokumen teks maksimal 1 MB');
+  return {name:path.basename(file),kind:'text',content:fs.readFileSync(file,'utf8')};
 }
 async function executePlan(steps){
   if(!Array.isArray(steps)||steps.length<1||steps.length>6)throw new Error('Rencana tindakan tidak valid');
@@ -65,4 +80,4 @@ async function open(n){
   if(!Object.hasOwn(apps,n))throw new Error('Tidak diizinkan');
   await ps(`Start-Process '${apps[n]}'`);
 }
-module.exports={run,open,ps,typeText,clickAt,searchFiles,executePlan};
+module.exports={run,open,ps,typeText,clickAt,searchFiles,readFile,executePlan};
