@@ -5,7 +5,7 @@ export function createHandler(r){
   // Koreksi typo ringan untuk kata kerja dan nama situs yang umum.
   const aliases={
     bukain:'buka', bukak:'buka', buk:'buka', bukaa:'buka', bukainnya:'buka',
-    carii:'cari', nyari:'cari', searchh:'search',
+    carii:'cari', carikan:'cari', nyari:'cari', telusuri:'cari', searchh:'search',
     tabbaruu:'tabbaru', tabbru:'tabbaru',
     yt:'youtube', yutub:'youtube', youtub:'youtube',
     ig:'instagram', instgram:'instagram', instagran:'instagram', instagrm:'instagram',
@@ -71,6 +71,10 @@ export function createHandler(r){
     const t=normalize(text);
     if(!t)return false;
 
+    // Fokus ke Brave tanpa membuat tab tambahan.
+    if(/^(?:buka|jalankan) brave$/.test(t))
+      return action('Siap, aku buka Brave ya~',()=>r.call('browserFocus'),'Brave sudah siap~');
+
     // Buka tab kosong.
     if(/^(?:buka |buat )?(?:tab baru|tab kosong|tabbaru)$/.test(t))
       return action('Siap, aku buka tab baru di Brave~',()=>r.call('browserTab'),'Tab baru sudah terbuka~');
@@ -78,6 +82,12 @@ export function createHandler(r){
     // Tab baru lalu cari kata/frasa.
     let m=t.match(/^(?:buka )?(?:tab baru|tab kosong|tabbaru) dan (?:cari|search) (.+)$/);
     if(m)return action('Siap, aku buka tab baru lalu cari di Brave~',async()=>{
+      await r.call('browserTab');await r.call('browserSearch',m[1]);
+    },'Hasil pencariannya sudah kubuka di tab baru~');
+
+    // Cari menggunakan tab baru.
+    m=t.match(/^(?:cari|search) (.+) di tab baru$/);
+    if(m)return action('Siap, aku cari di tab baru Brave~',async()=>{
       await r.call('browserTab');await r.call('browserSearch',m[1]);
     },'Hasil pencariannya sudah kubuka di tab baru~');
 
