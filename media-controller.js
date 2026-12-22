@@ -39,17 +39,19 @@ async function readFile(){
   if(stat.size>1024*1024)throw new Error('Dokumen teks maksimal 1 MB');
   return {name:path.basename(file),kind:'text',content:fs.readFileSync(file,'utf8')};
 }
+async function focusBrave(){
+  await ps("$p=Get-Process brave -ErrorAction SilentlyContinue | Where-Object {$_.MainWindowHandle -ne 0} | Select-Object -First 1; if($p){$w=New-Object -ComObject WScript.Shell; [void]$w.AppActivate($p.Id)} else {Start-Process 'brave'; Start-Sleep -Milliseconds 1200; $p=Get-Process brave -ErrorAction SilentlyContinue | Where-Object {$_.MainWindowHandle -ne 0} | Select-Object -First 1; if($p){$w=New-Object -ComObject WScript.Shell; [void]$w.AppActivate($p.Id)}}");
+  await new Promise(resolve=>setTimeout(resolve,250));
+}
 async function browserTab(){
-  await open('brave');
-  await new Promise(resolve=>setTimeout(resolve,700));
+  await focusBrave();
   await ps("Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('^t')");
 }
 async function browserUrl(value){
   const url=String(value||'').trim();
   if(!url||url.length>2000)throw new Error('Alamat situs tidak valid');
   const target=/^https?:\/\//i.test(url)?url:'https://'+url;
-  await open('brave');
-  await new Promise(resolve=>setTimeout(resolve,700));
+  await focusBrave();
   await ps("Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('^l')");
   await typeText(target);
   await ps("Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')");
