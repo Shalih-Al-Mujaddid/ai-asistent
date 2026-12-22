@@ -54,14 +54,15 @@ async function browserFocus(){
   await ps(braveFocusScript(''));
 }
 async function browserTab(){
-  await ps(braveFocusScript("[System.Windows.Forms.SendKeys]::SendWait('^t')"));
+  // Gunakan argumen Brave, bukan simulasi keyboard yang bisa tertahan overlay Rey.
+  await ps("Start-Process -FilePath 'brave' -ArgumentList @('--new-tab','about:blank')");
 }
 async function browserUrl(value){
   const url=String(value||'').trim();
   if(!url||url.length>2000)throw new Error('Alamat situs tidak valid');
-  const target=/^https?:\/\//i.test(url)?url:'https://'+url;
-  const safe=escapeSendKeys(target);
-  await ps(braveFocusScript("[System.Windows.Forms.SendKeys]::SendWait('^l');[System.Windows.Forms.SendKeys]::SendWait('"+safe+"');[System.Windows.Forms.SendKeys]::SendWait('{ENTER}')"));
+  const target=/^https?:\\/\\//i.test(url)?url:'https://'+url;
+  const quoted="'"+target.replace(/'/g,"''")+"'";
+  await ps("Start-Process -FilePath 'brave' -ArgumentList @('--new-tab',"+quoted+")");
 }
 async function browserSearch(query){
   const q=String(query||'').trim();
