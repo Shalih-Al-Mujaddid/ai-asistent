@@ -51,9 +51,9 @@ export function createHandler(r){
     .replace(/\s+/g,' ').trim().split(' ').map(fixWord).join(' ');
   const openSite=(site,newTab)=>{
     const url=sites[site]||(/^https?:\/\//i.test(site)?site:/^[\w-]+(?:\.[\w-]+)+(?:\/.*)?$/.test(site)?'https://'+site:'https://'+site+'.com');
-    return action('Siap, aku buka '+site+' di Brave ya~',async()=>{
-      if(newTab)await r.call('browserTab');
-      await r.call('browserUrl',url);
+    return action('Siap, aku buka '+site+' di Brave ya~',()=>{
+      // browserUrl sudah membuka tepat satu tab baru; jangan buka tab dua kali.
+      return r.call('browserUrl',url);
     },site+' sudah kubuka di Brave~');
   };
   const table=[
@@ -88,14 +88,14 @@ export function createHandler(r){
 
     // Tab baru lalu cari kata/frasa.
     let m=t.match(/^(?:buka )?(?:tab baru|tab kosong|tabbaru) dan (?:cari|search) (.+)$/);
-    if(m)return action('Siap, aku buka tab baru lalu cari di Brave~',async()=>{
-      await r.call('browserTab');await r.call('browserSearch',m[1]);
+    if(m)return action('Siap, aku buka tab baru lalu cari di Brave~',()=>{
+      return r.call('browserSearch',m[1]);
     },'Hasil pencariannya sudah kubuka di tab baru~');
 
     // Cari menggunakan tab baru.
     m=t.match(/^(?:cari|search) (.+) di tab baru$/);
-    if(m)return action('Siap, aku cari di tab baru Brave~',async()=>{
-      await r.call('browserTab');await r.call('browserSearch',m[1]);
+    if(m)return action('Siap, aku cari di tab baru Brave~',()=>{
+      return r.call('browserSearch',m[1]);
     },'Hasil pencariannya sudah kubuka di tab baru~');
 
     // Cari di tab aktif Brave.
