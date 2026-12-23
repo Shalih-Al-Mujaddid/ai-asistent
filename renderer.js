@@ -125,7 +125,8 @@ const r={call,say,hide,appear,
   reset(){x=home();say('Udah di pojok lagi, sayang~');},
   eye(v){eyeOn=v;call('eye',v);say(v?'Mataku udah kebuka, sayang~':'Oke, aku tutup mata dulu ya sayang.');},
   remind(msg,n,unit){
-    const count=Math.max(1,Math.min(28800,Math.floor(Number(n)||1)));
+    const max=unit==='jam'?480:28800;
+    const count=Math.max(1,Math.min(max,Math.floor(Number(n)||1)));
     const end=Date.now()+count*(unit==='jam'?3600000:60000);
     const item={id:Date.now()+'-'+Math.random().toString(36).slice(2,8),message:String(msg).slice(0,300),end};
     savedReminders=[...savedReminders,item].slice(-50);
