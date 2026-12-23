@@ -187,10 +187,23 @@ async function listen(){
   micStream=stream;
   const mc=new AudioContext({sampleRate:16000}),p=mc.createScriptProcessor(2048,1,1);
   micContext=mc;micProcessor=p;micSource=mc.createMediaStreamSource(stream);
-  let pre=[],rec=null,quiet=0,loud=0,pending=false;
+  let pre=[],rec=null,quiet=0,loud=0,pending=false,interruptFrames=0;
   p.onaudioprocess=e=>{
-    if(muted||speaking||pending){rec=null;pre=[];return;}
-    const s=e.inputBuffer.getChannelData(0).slice(),on=Math.sqrt(s.reduce((a,v)=>a+v*v,0)/s.length)>.02;
+    if(muted||pending){rec=null;pre=[];interruptFrames=0;return;}
+    const s=e.inputBuffer.getChannelData(0).slice();
+    const level=Math.sqrt(s.reduce((a,v)=>a+v*v,0)/s.length);
+    const on=level>.02;
+    // Barge-in: suara pengguna yang cukup kuat dan berkelanjutan menghentikan
+    // TTS, lalu potongan suara yang sama diteruskan ke transkripsi.
+    if(speaking){
+      pre=[...pre,s].slice(-4);
+      interruptFrames=level>.045?interruptFrames+1:Math.max(0,interruptFrames-1);
+      if(interruptFrames<6)return;
+      stopTalk();
+      rec=[...pre];quiet=0;loud=6;interruptFrames=0;
+      return;
+    }
+    interruptFrames=0;
     if(!rec){pre=[...pre,s].slice(-4);if(on){rec=[...pre];quiet=0;loud=1;}return;}
     rec.push(s);on?(loud++,quiet=0):quiet++;
     if(quiet<7&&rec.length<80)return;
