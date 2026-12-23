@@ -14,14 +14,36 @@ app.on('open-url',(event,url)=>{event.preventDefault();authCallback(url);});
 const show=()=>{win.showInactive();send('show');};
 const autostart=on=>app.setLoginItemSettings({openAtLogin:on,path:process.execPath,args:app.isPackaged?[]:[`"${app.getAppPath()}"`]});
 
-async function tts({text,pitch,rate}){
-  const {MsEdgeTTS,OUTPUT_FORMAT}=require('msedge-tts');
-  const t=new MsEdgeTTS();
-  await t.setMetadata('ja-JP-AoiNeural',OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
-  const {audioStream}=t.toStream(text.replace(/&/g,'dan').replace(/[<>]/g,' '),{pitch,rate});
-  return new Promise((ok,no)=>{const c=[];const to=setTimeout(()=>no(new Error('timeout')),8000);
-    audioStream.on('data',d=>c.push(d));audioStream.on('error',no);
-    audioStream.on('end',()=>{clearTimeout(to);ok(Buffer.concat(c));});});
+function loadLocalEnv(){
+  const file=path.join(__dirname,'.env');
+  if(!fs.existsSync(file))return;
+  for(const line of fs.readFileSync(file,'utf8').split(/\\r?\\n/)){
+    const m=line.match(/^\\s*([A-Z0-9_]+)\\s*=\\s*(.*?)\\s*$/);
+    if(!m||m[1] in process.env)continue;
+    process.env[m[1]]=m[2].replace(/^(['"])(.*)\\1$/,'$2');
+  }
+}
+loadLocalEnv();
+
+async function tts({text}){
+  const key=process.env.ELEVENLABS_API_KEY;
+  const voiceId=process.env.ELEVENLABS_VOICE_ID;
+  if(!key||!voiceId)throw new Error('ElevenLabs belum diatur. Isi ELEVENLABS_API_KEY dan ELEVENLABS_VOICE_ID di file .env.');
+  const response=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`,{
+    method:'POST',
+    headers:{'xi-api-key':key,'Content-Type':'application/json','Accept':'audio/mpeg'},
+    body:JSON.stringify({
+      text,
+      model_id:'eleven_v3',
+      language_code:'id',
+      voice_settings:{stability:0.38,similarity_boost:0.78,style:0.65,use_speaker_boost:true}
+    })
+  });
+  if(!response.ok){
+    const detail=(await response.text()).slice(0,500);
+    throw new Error(`ElevenLabs API ${response.status}: ${detail}`);
+  }
+  return Buffer.from(await response.arrayBuffer());
 }
 const assets=path.join(__dirname,'assets');
 const api={
