@@ -48,14 +48,6 @@ function escapeSendKeys(value){
     '{':'{{','}':'}}','[':'{[',']':'{]}'
   }[ch])).replace(/\r?\n/g,'{ENTER}').replace(/'/g,"''");
 }
-function braveFocusScript(tail){
-  return "$p=Get-Process brave -ErrorAction SilentlyContinue | Where-Object {$_.MainWindowHandle -ne 0} | Select-Object -First 1;"+
-    "if($p){$w=New-Object -ComObject WScript.Shell;[void]$w.AppActivate($p.Id)}else{Start-Process 'brave';Start-Sleep -Milliseconds 900;$p=Get-Process brave -ErrorAction SilentlyContinue | Where-Object {$_.MainWindowHandle -ne 0} | Select-Object -First 1;if($p){$w=New-Object -ComObject WScript.Shell;[void]$w.AppActivate($p.Id)}};"+
-    "Start-Sleep -Milliseconds 120;Add-Type -AssemblyName System.Windows.Forms;"+tail;
-}
-async function browserFocus(){
-  await ps(braveFocusScript(''));
-}
 function braveExecutable(){
   return '$candidates=@("$env:ProgramFiles\\BraveSoftware\\Brave-Browser\\Application\\brave.exe","${env:ProgramFiles(x86)}\\BraveSoftware\\Brave-Browser\\Application\\brave.exe","$env:LOCALAPPDATA\\BraveSoftware\\Brave-Browser\\Application\\brave.exe");'+
     '$exe=$candidates|Where-Object {Test-Path -LiteralPath $_}|Select-Object -First 1;'+
