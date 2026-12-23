@@ -37,14 +37,14 @@ async function loadModel(){
 const ac=new AudioContext(),an=ac.createAnalyser(),gain=ac.createGain(),wave=new Uint8Array(an.fftSize);
 gain.connect(an);an.connect(ac.destination);
 const prosody={dewasa:['-20Hz','-8%',.8],imut:['+20Hz','+5%',1.35],normal:['+0Hz','+0%',1]};
-let voice='dewasa',source=null,speaking=false,ticket=0,fakeTalk=false,focusMode=false,bubbleT,terminalMode=true;
+let voice='dewasa',source=null,speaking=false,ticket=0,fakeTalk=false,focusMode=false,bubbleT;
 function stopTalk(){ticket++;try{source?.stop();}catch{}source=null;speechSynthesis.cancel();speaking=fakeTalk=false;}
 async function say(text,emo='happy'){
   stopTalk();const my=ticket;
   feel(emo);speaking=true;
   $('bubble').textContent=text;$('bubble').hidden=false;clearTimeout(bubbleT);
   const [pitch,rate,fp]=prosody[voice];
-  if(!terminalMode)await play(text,pitch,rate,fp,my);
+  await play(text,pitch,rate,fp,my);
   if(my===ticket){speaking=false;bubbleT=setTimeout(()=>$('bubble').hidden=true,4000);}
 }
 async function play(text,pitch,rate,fp,my){
@@ -140,9 +140,13 @@ function confused(){
 }
 
 // ---- mikrofon: deteksi suara lalu transkripsi Gemini ----
+let micStream=null,micContext=null,micProcessor=null,micSource=null,micEnabled=false;
 async function listen(){
-  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+  if(micEnabled)return;
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  micStream=stream;
   const mc=new AudioContext({sampleRate:16000}),p=mc.createScriptProcessor(2048,1,1);
+  micContext=mc;micProcessor=p;micSource=mc.createMediaStreamSource(stream);
   let pre=[],rec=null,quiet=0,loud=0,pending=false;
   p.onaudioprocess=e=>{
     if(muted||speaking||pending){rec=null;pre=[];return;}
@@ -156,7 +160,16 @@ async function listen(){
     call('transcribe',wav(chunks)).then(t=>{if(t)return handle(t);if(Date.now()<activeUntil&&loud>5)confused();})
       .catch(console.error).finally(()=>pending=false);
   };
-  mc.createMediaStreamSource(stream).connect(p);p.connect(mc.destination);
+  micSource.connect(p);p.connect(mc.destination);micEnabled=true;
+  $('mic').textContent='Mikrofon aktif · ucapkan oi/uy';$('micToggle').textContent='Jeda Mic';
+}
+function stopListening(){
+  micEnabled=false;
+  try{micSource?.disconnect();micProcessor?.disconnect();}catch{}
+  micStream?.getTracks().forEach(t=>t.stop());
+  micContext?.close().catch(()=>{});
+  micStream=null;micContext=null;micProcessor=null;micSource=null;
+  $('mic').textContent='Mikrofon nonaktif';$('micToggle').textContent='Aktifkan Mic';
 }
 function wav(chunks){
   const n=chunks.reduce((a,c)=>a+c.length,0),v=new DataView(new ArrayBuffer(44+n*2));
@@ -230,7 +243,8 @@ function frame(){
 // ---- UI, proaktif, mulai ----
 $('text').onkeydown=e=>{if(e.key==='Enter'){handle(e.target.value,true);e.target.value='';}};
 $('text').onmousedown=()=>call('focusable');
-$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Unmute':'Mute';};
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Lanjut Mic':'Jeda Mic';};
+$('micToggle').onclick=async()=>{try{if(micEnabled){stopListening();}else{await ac.resume();await listen();}}catch(e){console.error(e);$('mic').textContent='Mikrofon gagal: '+e.message;}};
 $('hide').onclick=hide;$('close').onclick=()=>call('quit');
 window.rey.on(m=>m==='hide'?hide():appear());
 setInterval(()=>{
@@ -253,10 +267,8 @@ const mem=await call('memory');voice=prosody[mem.voice]?mem.voice:'dewasa';size=
 models=await call('models');await loadModel();frame();
 const h=new Date().getHours();
 say(night()?'Udah larut nih sayang, jangan lupa tidur ya~':`Selamat ${h<11?'pagi':h<18?'siang':'malam'} sayang~`);
-// Mode pengujian terminal: mikrofon dinonaktifkan sementara.
 window.rey.onTerminalCommand(async({id,text})=>{
-  terminalMode=true;
   try{const result=await handle(text,true,true);window.rey.terminalResult({id,result:result||'Perintah diteruskan ke pengendali.'});}
   catch(e){window.rey.terminalResult({id,error:e.message});}
 });
-$('mic').textContent='Ketik perintah di terminal';
+$('mic').textContent='Mikrofon belum diaktifkan';
