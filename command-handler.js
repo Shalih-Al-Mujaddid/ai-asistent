@@ -71,6 +71,7 @@ export function createHandler(r){
     [/^jam berapa( sekarang)?$/,()=>r.say(`Sekarang jam ${new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}, sayang~`)],
     [/^(?:set timer|atur timer) (\d+) (menit|jam)$/,m=>r.remind('waktunya habis',+m[1],m[2])],
     [/^(?:ingetin|ingatkan) (?:aku )?(.+?) (\d+) (menit|jam)(?: lagi)?$/,m=>r.remind(m[1],+m[2],m[3])]
+    [/^(?:lihat pengingat|daftar pengingat|pengingatku)$/,()=>r.listReminders()]
   ];
   return text=>{
     const t=normalize(text);
