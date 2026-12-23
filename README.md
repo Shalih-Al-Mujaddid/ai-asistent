@@ -18,3 +18,14 @@
 - Judul jendela aktif (dan screenshot bila kamu bertanya soal layar) dikirim ke Gemini.
 - Ingatan disimpan di `%APPDATA%/Rey Desktop/memory.json`.
 - Mikrofon terlalu peka atau kurang peka: ubah angka `.02` di `renderer.js`.
+
+## Kontrol desktop dan produktivitas
+Perintah lokal berikut tidak memerlukan Gemini:
+- Aplikasi: `buka notepad`, `buka kalkulator`, `buka file explorer`, `buka chrome`, `buka edge`, `buka brave`, `buka pengaturan`, `buka task manager`, `buka paint`.
+- Media dan Windows: `volume naik`, `volume turun`, `mute`, `pause`, `next`, `back`, `screenshot`, `kunci layar`.
+- File: `cari file laporan` membuka pencarian file Windows.
+- Pengingat: `ingatkan aku cek tugas 30 menit lagi`, `set timer 5 menit`, `daftar pengingat`. Pengingat disimpan dan dijadwalkan ulang ketika aplikasi dibuka lagi.
+- Dokumen: klik **Baca File** untuk memilih PDF, TXT, Markdown, HTML, CSV, JSON, atau gambar PNG/JPG/WEBP. Batas file 8 MB; teks maksimal 1 MB. Ringkasan disimpan di memori Rey.
+
+## Pemeriksaan
+Jalankan `npm run verify` untuk pemeriksaan sintaks dan regression tests sebelum menggunakan build terbaru.
