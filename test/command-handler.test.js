@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'..','command-handler.js'),'utf8').replace('export function createHandler','function createHandler');
-const {createHandler}=new Function(source+'\\nreturn {createHandler};')();
+const {createHandler}=new Function(source+'\nreturn {createHandler};')();
 
 function setup(){
   const calls=[];
