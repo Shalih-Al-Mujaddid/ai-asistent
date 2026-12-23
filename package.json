@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node start.js",
     "control": "node terminal-control.js",
-    "check": "node --check main.js && node --check media-controller.js && node --check ai-client.js && node --input-type=module --check < command-handler.js && node --check memory-manager.js && node --check start.js",
+    "check": "node --check main.js && node --check media-controller.js && node --check ai-client.js && node --input-type=module --check < command-handler.js && node --input-type=module --check < renderer.js && node --check memory-manager.js && node --check start.js",
     "test": "node --test",
     "verify": "npm run check && npm test"
   },
