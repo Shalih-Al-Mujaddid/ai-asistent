@@ -36,8 +36,8 @@ async function loadModel(){
 // ---- suara ----
 const ac=new AudioContext(),an=ac.createAnalyser(),gain=ac.createGain(),wave=new Uint8Array(an.fftSize);
 gain.connect(an);an.connect(ac.destination);
-const prosody={dewasa:['-20Hz','-8%',.8],imut:['+20Hz','+5%',1.35],normal:['+0Hz','+0%',1]};
-let voice='dewasa',source=null,speaking=false,ticket=0,fakeTalk=false,focusMode=false,bubbleT;
+const prosody={aoi:['+35Hz','+8%',1.35],dewasa:['-20Hz','-8%',.8],imut:['+20Hz','+5%',1.35],normal:['+0Hz','+0%',1]};
+let voice='aoi',source=null,speaking=false,ticket=0,fakeTalk=false,focusMode=false,bubbleT;
 function stopTalk(){ticket++;try{source?.stop();}catch{}source=null;speechSynthesis.cancel();speaking=fakeTalk=false;}
 async function say(text,emo='happy'){
   stopTalk();const my=ticket;
@@ -250,7 +250,7 @@ window.rey.on(m=>m==='hide'?hide():appear());
 setInterval(()=>{
   const left=Math.max(0,activeUntil-Date.now()),fmt=ms=>`${ms/60000|0}:${String(ms/1000%60|0).padStart(2,'0')}`;
   $('mic').textContent=muted?'Muted':silent?'Silent':left?`Aktif ${fmt(left)}`:'Standby "oi/uy"';
-  $('voice').textContent='Suara '+voice;$('eye').textContent=eyeOn?'Mata buka':'Mata tutup';
+  $('voice').textContent=voice==='aoi'?'Suara Aoi-inspired':'Suara '+voice;$('eye').textContent=eyeOn?'Mata buka':'Mata tutup';
   $('timer').textContent=timers.length?'Timer '+fmt(Math.min(...timers.map(t=>t.end))-Date.now()):'';
 },500);
 setInterval(async()=>{
@@ -263,7 +263,7 @@ setInterval(async()=>{
 
 // Login cloud dinonaktifkan sementara untuk pengujian lokal.
 
-const mem=await call('memory');voice=prosody[mem.voice]?mem.voice:'dewasa';size=mem.size||1;
+const mem=await call('memory');voice='aoi';call('save',{voice});size=mem.size||1;
 models=await call('models');await loadModel();frame();
 const h=new Date().getHours();
 say(night()?'Udah larut nih sayang, jangan lupa tidur ya~':`Selamat ${h<11?'pagi':h<18?'siang':'malam'} sayang~`);
