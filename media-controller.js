@@ -130,7 +130,7 @@ async function run(n){
 }
 const apps={
   notepad:'notepad.exe',calculator:'calc.exe',explorer:'explorer.exe',
-  settings:'ms-settings:',taskmanager:'taskmgr.exe',paint:'mspaint.exe'
+  settings:'ms-settings:',taskmanager:'taskmgr.exe',paint:'mspaint.exe',chrome:'chrome.exe',edge:'msedge.exe'
 };
 async function open(n){
   if(n==='brave')return browserFocus();
