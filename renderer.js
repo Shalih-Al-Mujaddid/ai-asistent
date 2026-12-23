@@ -16,7 +16,7 @@ const hitMat=new THREE.MeshBasicMaterial({visible:false});
 const head=new THREE.Mesh(new THREE.SphereGeometry(.2),hitMat),body=new THREE.Mesh(new THREE.BoxGeometry(.5,1.2,.3),hitMat);
 head.position.y=1.42;body.position.y=.65;root.add(head,body);
 const home=()=>innerWidth-430;
-let size=1,x=home(),running=false,hidden=false,vrm=null,fallback=null,models=[],index=0;
+let size=1,x=home(),running=false,hidden=false,vrm=null,models=[],index=0;
 
 async function loadModel(){
   let next=null;
@@ -29,20 +29,8 @@ async function loadModel(){
     }catch(e){console.error(e);}
   }
   if(vrm){root.remove(vrm.scene);VRMUtils.deepDispose(vrm.scene);}
-  if(fallback){root.remove(fallback.g);fallback=null;}
   vrm=next;
-  if(vrm)root.add(vrm.scene);else fallback=makeFallback();
-}
-function makeFallback(){
-  const g=new THREE.Group();
-  const add=(geo,color,px,py,pz=0)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color}));m.position.set(px,py,pz);g.add(m);return m;};
-  add(new THREE.ConeGeometry(.35,.9,24),0x16305c,0,.65);
-  add(new THREE.SphereGeometry(.24),0x3a2430,0,1.43,-.06);add(new THREE.SphereGeometry(.21),0xffdccb,0,1.38,.03);
-  const eyes=[-.07,.07].map(e=>add(new THREE.SphereGeometry(.025),0x0a0f1c,e,1.42,.23));
-  const mouth=add(new THREE.SphereGeometry(.03),0x9c3b50,0,1.31,.23);
-  const legs=[-.1,.1].map(e=>add(new THREE.CylinderGeometry(.045,.04,.35),0xffdccb,e,.18));
-  const arms=[-.27,.27].map(e=>add(new THREE.CylinderGeometry(.04,.035,.5),0xffdccb,e,.82));
-  root.add(g);return {g,eyes,mouth,legs,arms};
+  if(vrm)root.add(vrm.scene);
 }
 
 // ---- suara ----
@@ -233,12 +221,6 @@ function frame(){
     ex?.setValue('blink',sleepy?.7:t>blinkAt?1:0);
     ex?.setValue('aa',yawn?.9:mouth);ex?.setValue('oh',yawn?.5:mouth*.3);
     vrm.update(dt);
-  }else if(fallback){
-    fallback.g.rotation.set(running?.2:sleepy?.15:0,running?0:lookX,n<tiltUntil?.15:0);
-    fallback.eyes.forEach(o=>o.scale.y=t>blinkAt||sleepy?.15:1);
-    fallback.mouth.scale.y=.3+(yawn?2:mouth*1.8);
-    fallback.legs.forEach((o,i)=>o.rotation.x=run*(i?.8:-.8));
-    fallback.arms.forEach((o,i)=>o.rotation.z=i&&waving?2.3+Math.sin(t*12)*.3:(i?.3:-.3)*(running?3:1));
   }
   const b=$('bubble');b.style.left=Math.min(innerWidth-170,Math.max(170,x))+'px';
   b.style.bottom=Math.min(innerHeight-260,px+40)+'px';
