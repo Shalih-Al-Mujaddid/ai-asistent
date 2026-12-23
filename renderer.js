@@ -94,9 +94,9 @@ const r={call,say,hide,appear,
     if(busy)return 'Rey sedang menjalankan perintah lain.';busy=true;
     try{
       if(hidden)await appear('');
-      await say(before);void move(offscreen());
+      await say(before);await move(offscreen());
       let ok=true;try{await fn();}catch(e){console.error(e);ok=false;}
-      void move(home());waveUntil=now()+1800;
+      await move(home());waveUntil=now()+1800;
       await say(ok?after:'Maaf, perintahnya gagal dijalankan.',ok?'happy':'sad');
       return ok?after:'Perintah gagal dijalankan.';
     }finally{busy=false;}
