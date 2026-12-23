@@ -209,8 +209,8 @@ function frame(){
   const bored=Date.now()-lastTalk>120000,sleepy=bored&&night();
   if(bored&&!night()&&n>yawnUntil+40000)yawnUntil=n+2500;
   const yawn=n<yawnUntil,run=running?Math.sin(t*16):0,waving=n<waveUntil;
-  const px=innerHeight*0.5*size,bounce=running?Math.abs(run)*18:n<hopUntil?Math.abs(Math.sin(t*9))*40:Math.sin(t*2)*2;
-  root.scale.setScalar(px/1.6);root.position.set(x,8+bounce,0);
+  const px=innerHeight*0.5*size,idle=Math.sin(t*1.7),bounce=running?Math.abs(run)*18:n<hopUntil?Math.abs(Math.sin(t*9))*40:Math.sin(t*2)*5;
+  root.scale.setScalar(px/1.6);root.position.set(x,8+bounce,0);root.rotation.z=running?0:idle*.018;
   const lookX=sleepy?0:THREE.MathUtils.clamp((mouse.x-x)/900,-.6,.6);
   const lookY=sleepy?.4+Math.sin(t)*.08:THREE.MathUtils.clamp((mouse.y-(innerHeight-px))/1200,-.3,.3);
   if(t>blinkAt+.15)blinkAt=t+3+Math.random()*2;
@@ -222,10 +222,10 @@ function frame(){
   if(vrm){
     const s=vrm.meta.metaVersion==='0'?-1:1;
     const set=(name,rx=0,ry=0,rz=0)=>vrm.humanoid.getNormalizedBoneNode(name)?.rotation.set(rx*s,ry,rz*s);
-    set('spine',running?.25:Math.sin(t*2)*.02,0,Math.sin(t*.8)*.02);
-    set('head',lookY,lookX,n<tiltUntil?.3:run*.12);
-    set('leftUpperArm',run*.5,0,running?-.6:-1.25);
-    set('rightUpperArm',-run*.5,0,waving?-.9:running?.6:1.25);
+    set('spine',running?.25:idle*.045,0,Math.sin(t*.8)*.035);
+    set('head',lookY+(!running?Math.sin(t*1.3)*.025:0),lookX,n<tiltUntil?.3:run*.12);
+    set('leftUpperArm',run*.5,0,running?-.6:-1.25+idle*.10);
+    set('rightUpperArm',-run*.5,0,waving?-.9:running?.6:1.25-idle*.10);
     set('rightLowerArm',0,0,waving?-.8+Math.sin(t*12)*.4:0);
     set('leftUpperLeg',-run*.8);set('rightUpperLeg',run*.8);
     set('leftLowerLeg',Math.max(0,run));set('rightLowerLeg',Math.max(0,-run));
