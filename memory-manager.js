@@ -23,7 +23,7 @@ module.exports={
     file=f;
     try{data=normalize(JSON.parse(fs.readFileSync(f,'utf8')));}
     catch(e){
-      data=normalize(data);
+      data=normalize({voice:'dewasa',history:[],facts:[],documents:[],reminders:[]});
       if(e.code!=='ENOENT')try{fs.copyFileSync(f,f+'.corrupt-'+Date.now()+'.bak');}catch{}
       try{write();}catch(err){console.error('Gagal menyiapkan memori Rey:',err);}
     }
