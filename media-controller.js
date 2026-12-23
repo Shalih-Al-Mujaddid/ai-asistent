@@ -7,7 +7,9 @@ const keys={next:0xB0,prev:0xB1,play:0xB3,up:0xAF,down:0xAE,mute:0xAD};
 async function screenshot(){
   const d=screen.getPrimaryDisplay(),s=d.scaleFactor;
   const [src]=await desktopCapturer.getSources({types:['screen'],thumbnailSize:{width:Math.round(d.size.width*s),height:Math.round(d.size.height*s)}});
-  fs.writeFileSync(path.join(app.getPath('pictures'),`rey-${Date.now()}.png`),src.thumbnail.toPNG());
+  const file=path.join(app.getPath('pictures'),`rey-${Date.now()}.png`);
+  fs.writeFileSync(file,src.thumbnail.toPNG());
+  return file;
 }
 function typeText(value){
   if(typeof value!=='string'||!value.trim())throw new Error('Teks kosong');
@@ -107,12 +109,24 @@ async function executePlan(steps){
 }
 async function run(n){
   if(n==='screenshot')return screenshot();
-  if(n==='lock')return spawn('rundll32.exe',['user32.dll,LockWorkStation']);
-  if(keys[n])for(let i=0;i<(n==='up'||n==='down'?4:1);i++)await key(keys[n]);
+  if(n==='lock'){
+    const child=spawn('rundll32.exe',['user32.dll,LockWorkStation'],{windowsHide:true});
+    child.once('error',err=>console.error('Gagal mengunci Windows:',err));
+    return 'Perintah kunci layar dikirim ke Windows.';
+  }
+  if(!Object.hasOwn(keys,n))throw new Error('Aksi sistem tidak dikenal');
+  for(let i=0;i<(n==='up'||n==='down'?4:1);i++)await key(keys[n]);
+  return 'Kontrol media/suara berhasil dikirim.';
 }
-const apps={brave:'brave'};
+const apps={
+  brave:'brave',notepad:'notepad.exe',calc:'calc.exe',explorer:'explorer.exe',
+  paint:'mspaint.exe',taskmanager:'taskmgr.exe',settings:'ms-settings:',
+  cmd:'cmd.exe',powershell:'powershell.exe',vscode:'code'
+};
 async function open(n){
-  if(!Object.hasOwn(apps,n))throw new Error('Tidak diizinkan');
-  await ps(`Start-Process '${apps[n]}'`);
+  if(typeof n!=='string'||!Object.hasOwn(apps,n))throw new Error('Aplikasi tidak ada dalam daftar aman Rey.');
+  const target=apps[n].replace(/'/g,"''");
+  await ps(`Start-Process '${target}'`);
+  return 'Perintah membuka '+n+' berhasil dikirim ke Windows.';
 }
 module.exports={run,open,ps,typeText,clickAt,searchFiles,readFile,executePlan,browserFocus,browserTab,browserUrl,browserSearch};
