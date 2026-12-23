@@ -12,7 +12,7 @@ async function screenshot(){
 function typeText(value){
   if(typeof value!=='string'||!value.trim())throw new Error('Teks kosong');
   if(value.length>2000)throw new Error('Teks maksimal 2000 karakter');
-  const escaped=value.replace(/[+^%~(){}\\[\\]]/g,ch=>({'+':'{+}','^':'{^}','%':'{%}','~':'{~}','(':'{(}',')':'{)}','{':'{{','}':'}}','[':'{[',']':'{]}'}[ch])).replace(/\r?\n/g,'{ENTER}').replace(/'/g,"''");
+  const escaped=escapeSendKeys(value);
   return ps(`Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('${escaped}')`);
 }
 function clickAt(x,y){
