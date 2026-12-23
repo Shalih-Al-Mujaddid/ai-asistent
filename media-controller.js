@@ -39,7 +39,7 @@ async function readFile(){
   const binaryTypes={'.pdf':'application/pdf','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp'};
   if(binaryTypes[ext])return {name:path.basename(file),mimeType:binaryTypes[ext],data:fs.readFileSync(file).toString('base64'),kind:'binary'};
   if(!['.txt','.md','.markdown','.html','.htm','.csv','.json'].includes(ext))throw new Error('Format ini belum didukung. Pilih PDF, gambar, TXT, Markdown, HTML, CSV, atau JSON.');
-  if(stat.size>1024*1024)throw new Error('Dokumen teks maksimal 1 MB');
+  if(stat.size>150*1024)throw new Error('Dokumen teks maksimal 150 KB');
   return {name:path.basename(file),kind:'text',content:fs.readFileSync(file,'utf8')};
 }
 function escapeSendKeys(value){
