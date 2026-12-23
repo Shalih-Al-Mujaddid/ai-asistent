@@ -53,9 +53,10 @@ async function play(text,pitch,rate,fp,my){
     const audio=await ac.decodeAudioData(new Uint8Array(raw).buffer);
     if(my!==ticket)return;
     await new Promise(done=>{source=ac.createBufferSource();source.buffer=audio;gain.gain.value=focusMode?.6:1;source.connect(gain);source.onended=done;source.start();});
-  }catch{
+  }catch(e){
     if(my!==ticket)return;
-    await new Promise(done=>{const u=new SpeechSynthesisUtterance(text);u.lang='id-ID';u.pitch=fp;u.volume=focusMode?.6:1;u.onend=u.onerror=done;fakeTalk=true;speechSynthesis.speak(u);setTimeout(done,20000);});
+    console.error('ElevenLabs TTS:',e);
+    $('mic').textContent='Suara ElevenLabs gagal · cek API key/Voice ID';
     fakeTalk=false;
   }
 }
