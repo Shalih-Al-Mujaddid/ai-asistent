@@ -24,9 +24,10 @@ async function groqChat(userText,system){
     signal:AbortSignal.timeout(45000),
     body:JSON.stringify({
       model:env.GROQ_MODEL||'openai/gpt-oss-20b',
-      messages:[...(system?[{role:'system',content:system}]:[]),{role:'user',content:userText}],
+      messages:[{role:'user',content:system?`INSTRUKSI UNTUK ASISTEN:\\n${system}\\n\\nPERMINTAAN PENGGUNA:\\n${userText}`:userText}],
       temperature:0.7,
-      max_completion_tokens:2048
+      max_completion_tokens:2048,
+      include_reasoning:false
     })
   });
   const payload=await response.json().catch(()=>({}));
