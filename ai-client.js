@@ -51,6 +51,7 @@ async function summarizeDocument(document){
   return {name:document.name,text:summary};
 }
 module.exports={
+  summarizeDocument,
   init(dir,m,w,control){memory=m;watcher=w;computer=control;
     try{for(const l of fs.readFileSync(path.join(dir,'.env'),'utf8').split(/\r?\n/)){const x=l.match(/^\s*(\w+)\s*=\s*(.*?)\s*$/);if(x)env[x[1]]=x[2];}}catch{}},
   transcribe:data=>gemini([{inlineData:{mimeType:'audio/wav',data}},{text:'Transkripsikan ucapan ini secara akurat dalam bahasa apa pun yang terdengar. Pertahankan bahasa asli, nama, istilah, slang, singkatan, dan campuran beberapa bahasa. Jangan menerjemahkan atau merapikan kalimat. "uy" dan "oi" bisa menjadi kata panggilan. Balas hanya teks transkripsi; jika tidak ada ucapan yang jelas, balas kosong.'}]),
