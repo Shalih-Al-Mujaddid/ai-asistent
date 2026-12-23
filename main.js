@@ -17,7 +17,7 @@ const autostart=on=>app.setLoginItemSettings({openAtLogin:on,path:process.execPa
 async function tts({text,pitch,rate}){
   const {MsEdgeTTS,OUTPUT_FORMAT}=require('msedge-tts');
   const t=new MsEdgeTTS();
-  await t.setMetadata('id-ID-GadisNeural',OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+  await t.setMetadata('ja-JP-AoiNeural',OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
   const {audioStream}=t.toStream(text.replace(/&/g,'dan').replace(/[<>]/g,' '),{pitch,rate});
   return new Promise((ok,no)=>{const c=[];const to=setTimeout(()=>no(new Error('timeout')),8000);
     audioStream.on('data',d=>c.push(d));audioStream.on('error',no);
