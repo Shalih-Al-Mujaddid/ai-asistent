@@ -71,7 +71,10 @@ async function launchBrave(args){
   await ps(braveExecutable()+start);
 }
 async function browserFocus(){
-  await launchBrave([]);
+  const script=braveExecutable()+
+    '$p=Get-Process brave -ErrorAction SilentlyContinue | Where-Object {$_.MainWindowHandle -ne 0} | Select-Object -First 1;'+
+    'if($p){$w=New-Object -ComObject WScript.Shell;[void]$w.AppActivate($p.Id)}else{Start-Process -FilePath $exe | Out-Null;Start-Sleep -Milliseconds 900;$p=Get-Process brave -ErrorAction SilentlyContinue | Where-Object {$_.MainWindowHandle -ne 0} | Select-Object -First 1;if($p){$w=New-Object -ComObject WScript.Shell;[void]$w.AppActivate($p.Id)}}';
+  await ps(script);
 }
 async function browserTab(){
   await launchBrave(['--new-tab','about:blank']);
