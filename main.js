@@ -29,8 +29,9 @@ async function tts({text}){
   const key=process.env.ELEVENLABS_API_KEY;
   const voiceId=process.env.ELEVENLABS_VOICE_ID;
   if(!key||!voiceId)throw new Error('ElevenLabs belum diatur. Isi ELEVENLABS_API_KEY dan ELEVENLABS_VOICE_ID di file .env.');
+  if(typeof text!=='string'||!text.trim()||text.length>5000)throw new Error('Teks suara kosong atau melebihi 5000 karakter.');
   const response=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`,{
-    method:'POST',
+    method:'POST',signal:AbortSignal.timeout(25000),
     headers:{'xi-api-key':key,'Content-Type':'application/json','Accept':'audio/mpeg'},
     body:JSON.stringify({
       text,
@@ -48,6 +49,11 @@ async function tts({text}){
 const assets=path.join(__dirname,'assets');
 const api={
   tts,
+  openExternal:url=>{
+    const target=String(url||'');
+    if(!/^https:\/\//i.test(target))throw new Error('Hanya tautan HTTPS yang boleh dibuka dari Rey.');
+    return shell.openExternal(target);
+  },
   models:()=>fs.readdirSync(assets).filter(f=>/\.vrm$/i.test(f)).sort(),
   model:n=>fs.readFileSync(path.join(assets,path.basename(n))),
   memory:()=>memory.load(),
