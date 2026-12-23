@@ -7,12 +7,15 @@ const keys={next:0xB0,prev:0xB1,play:0xB3,up:0xAF,down:0xAE,mute:0xAD};
 async function screenshot(){
   const d=screen.getPrimaryDisplay(),s=d.scaleFactor;
   const [src]=await desktopCapturer.getSources({types:['screen'],thumbnailSize:{width:Math.round(d.size.width*s),height:Math.round(d.size.height*s)}});
-  fs.writeFileSync(path.join(app.getPath('pictures'),`rey-${Date.now()}.png`),src.thumbnail.toPNG());
+  if(!src||src.thumbnail.isEmpty())throw new Error('Tangkapan layar tidak tersedia');
+  const file=path.join(app.getPath('pictures'),`rey-${Date.now()}.png`);
+  fs.writeFileSync(file,src.thumbnail.toPNG());
+  return file;
 }
 function typeText(value){
   if(typeof value!=='string'||!value.trim())throw new Error('Teks kosong');
   if(value.length>2000)throw new Error('Teks maksimal 2000 karakter');
-  const escaped=value.replace(/[+^%~(){}\\[\\]]/g,ch=>({'+':'{+}','^':'{^}','%':'{%}','~':'{~}','(':'{(}',')':'{)}','{':'{{','}':'}}','[':'{[',']':'{]}'}[ch])).replace(/\r?\n/g,'{ENTER}').replace(/'/g,"''");
+  const escaped=escapeSendKeys(value);
   return ps(`Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('${escaped}')`);
 }
 function clickAt(x,y){
@@ -32,7 +35,7 @@ async function readFile(){
   ]});
   if(result.canceled||!result.filePaths.length)return null;
   const file=result.filePaths[0],ext=path.extname(file).toLowerCase(),stat=fs.statSync(file);
-  if(stat.size>15*1024*1024)throw new Error('Ukuran file maksimal 15 MB');
+  if(stat.size>8*1024*1024)throw new Error('Ukuran file maksimal 8 MB');
   const binaryTypes={'.pdf':'application/pdf','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp'};
   if(binaryTypes[ext])return {name:path.basename(file),mimeType:binaryTypes[ext],data:fs.readFileSync(file).toString('base64'),kind:'binary'};
   if(!['.txt','.md','.markdown','.html','.htm','.csv','.json'].includes(ext))throw new Error('Format ini belum didukung. Pilih PDF, gambar, TXT, Markdown, HTML, CSV, atau JSON.');
@@ -86,36 +89,58 @@ async function browserSearch(query){
 }
 async function executePlan(steps){
   if(!Array.isArray(steps)||steps.length<1||steps.length>6)throw new Error('Rencana tindakan tidak valid');
-  const results=[];
+  const allowed={ctrl_l:'^l',ctrl_t:'^t'};
   for(const step of steps){
     if(!step||typeof step!=='object')throw new Error('Langkah tidak valid');
+    if(step.action==='open'&&step.app==='brave')continue;
+    if(step.action==='shortcut'&&Object.hasOwn(allowed,step.key))continue;
+    if(step.action==='type'&&typeof step.text==='string'&&step.text.length<=1800)continue;
+    if(step.action==='enter')continue;
+    if(step.action==='wait'&&Number.isFinite(Number(step.ms)))continue;
+    throw new Error('Rencana memuat tindakan yang tidak diizinkan');
+  }
+  await browserFocus();
+  const results=[];
+  for(const step of steps){
     if(step.action==='open'&&step.app==='brave'){
-      await browserFocus();results.push('Membuka Brave');
+      results.push('Brave siap');
     }else if(step.action==='shortcut'){
-      const allowed={ctrl_l:'^l',ctrl_t:'^t'};
-      if(!Object.hasOwn(allowed,step.key))throw new Error('Shortcut browser tidak diizinkan');
-      await ps(`Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('${allowed[step.key]}')`);results.push('Menjalankan shortcut '+step.key+' di Brave');
+      await ps(`Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('${allowed[step.key]}')`);
+      results.push('Shortcut '+step.key+' dijalankan');
     }else if(step.action==='type'){
-      await typeText(String(step.text||''));results.push('Mengetik di Brave');
+      await typeText(step.text);results.push('Teks diketik di Brave');
     }else if(step.action==='enter'){
-      await ps("Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')");results.push('Menekan Enter di Brave');
+      await ps("Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')");
+      results.push('Enter dijalankan');
     }else if(step.action==='wait'){
       const ms=Math.max(300,Math.min(3000,Number(step.ms)||800));
       await new Promise(resolve=>setTimeout(resolve,ms));results.push('Menunggu '+ms+' ms');
-    }else{
-      throw new Error('Untuk sementara Rey hanya diizinkan mengoperasikan tab Brave.');
     }
   }
   return results;
 }
 async function run(n){
+  const aliases={pause:'play',playpause:'play',previous:'prev',volumeup:'up',volumedown:'down'};
+  n=aliases[n]||n;
   if(n==='screenshot')return screenshot();
-  if(n==='lock')return spawn('rundll32.exe',['user32.dll,LockWorkStation']);
-  if(keys[n])for(let i=0;i<(n==='up'||n==='down'?4:1);i++)await key(keys[n]);
+  if(n==='lock'){
+    const child=spawn('rundll32.exe',['user32.dll,LockWorkStation'],{detached:true,stdio:'ignore',windowsHide:true});
+    child.unref();return true;
+  }
+  if(keys[n]){
+    for(let i=0;i<(n==='up'||n==='down'?4:1);i++)await key(keys[n]);
+    return true;
+  }
+  throw new Error('Aksi Windows tidak dikenal');
 }
-const apps={brave:'brave'};
+const apps={
+  notepad:'notepad.exe',calculator:'calc.exe',explorer:'explorer.exe',
+  settings:'ms-settings:',taskmanager:'taskmgr.exe',paint:'mspaint.exe'
+};
 async function open(n){
-  if(!Object.hasOwn(apps,n))throw new Error('Tidak diizinkan');
+  if(n==='brave')return browserFocus();
+  if(!Object.hasOwn(apps,n))throw new Error('Aplikasi tidak ada dalam daftar aman');
   await ps(`Start-Process '${apps[n]}'`);
+  return true;
 }
 module.exports={run,open,ps,typeText,clickAt,searchFiles,readFile,executePlan,browserFocus,browserTab,browserUrl,browserSearch};
