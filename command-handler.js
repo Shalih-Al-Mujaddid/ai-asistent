@@ -58,7 +58,7 @@ export function createHandler(r){
   };
   const table=[
     [/^suara (imut|dewasa|berat|tante|normal)$/,m=>r.setVoice(voices[m[1]])],
-    [/^ganti( baju| karakter)?$/,()=>r.swap()],
+    [/^ganti( baju| karakter| kostum)?$/,()=>r.swap()],
     [/^(gedein|perbesar)$/,()=>r.scale(1.15)],
     [/^(kecilin|perkecil)$/,()=>r.scale(1/1.15)],
     [/^(ukuran normal|reset ukuran)$/,()=>r.scale(0)],
