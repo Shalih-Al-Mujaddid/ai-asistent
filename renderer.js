@@ -82,7 +82,20 @@ const offscreen=()=>innerWidth+250;
 // ---- sesi & perintah ----
 let activeUntil=0,silent=false,muted=false,eyeOn=true,lastTalk=Date.now(),retryT;
 const timers=[];
+let savedReminders=[];
 const activate=()=>{activeUntil=Date.now()+300000;silent=false;};
+function scheduleReminder(item){
+  const t={id:item.id,end:item.end,message:item.message};
+  timers.push(t);
+  setTimeout(async()=>{
+    const index=timers.indexOf(t);if(index>=0)timers.splice(index,1);
+    savedReminders=savedReminders.filter(x=>x.id!==t.id);
+    call('save',{reminders:savedReminders}).catch(console.error);
+    if(hidden)await appear('');
+    hopUntil=now()+2000;
+    say(`Sayang, ${t.message}!`,'surprised');
+  },Math.max(0,t.end-Date.now()));
+}
 async function appear(msg='Aku di sini, sayang~'){
   await call('show');
   if(hidden){hidden=false;x=offscreen();await move(home());}
@@ -112,9 +125,19 @@ const r={call,say,hide,appear,
   reset(){x=home();say('Udah di pojok lagi, sayang~');},
   eye(v){eyeOn=v;call('eye',v);say(v?'Mataku udah kebuka, sayang~':'Oke, aku tutup mata dulu ya sayang.');},
   remind(msg,n,unit){
-    const t={end:Date.now()+n*(unit==='jam'?3600000:60000)};timers.push(t);
-    setTimeout(async()=>{timers.splice(timers.indexOf(t),1);if(hidden)await appear('');hopUntil=now()+2000;say(`Sayang, ${msg}!`,'surprised');},t.end-Date.now());
-    say(`Oke sayang, ${n} ${unit} lagi aku ingetin ya~`);
+    const max=unit==='jam'?480:28800;
+    const count=Math.max(1,Math.min(max,Math.floor(Number(n)||1)));
+    const end=Date.now()+count*(unit==='jam'?3600000:60000);
+    const item={id:Date.now()+'-'+Math.random().toString(36).slice(2,8),message:String(msg).slice(0,300),end};
+    savedReminders=[...savedReminders,item].slice(-50);
+    call('save',{reminders:savedReminders}).catch(console.error);
+    scheduleReminder(item);
+    say(`Oke sayang, aku ingetin ${item.message} dalam ${count} ${unit} lagi ya~`);
+  },
+  listReminders(){
+    if(!savedReminders.length)return say('Belum ada pengingat aktif, sayang~','neutral');
+    const list=savedReminders.map((item,i)=>`${i+1}. ${item.message} — ${new Date(item.end).toLocaleString('id-ID')}`).join('; ');
+    return say('Pengingat aktif: '+list,'happy');
   }
 };
 const command=createHandler(r);
@@ -244,6 +267,22 @@ function frame(){
 // ---- UI, proaktif, mulai ----
 $('text').onkeydown=e=>{if(e.key==='Enter'){handle(e.target.value,true);e.target.value='';}};
 $('text').onmousedown=()=>call('focusable');
+$('readFile').onclick=async()=>{
+  if(busy)return;
+  busy=true;
+  try{
+    await say('Pilih dokumen atau gambar yang mau aku baca ya~');
+    const document=await call('readFile');
+    if(!document){await say('Oke, tidak jadi membaca file~','neutral');return;}
+    await say('Aku sedang membaca '+document.name+' dulu ya~','relaxed');
+    const result=await call('summarizeDocument',document);
+    await say(result.text,'happy');
+  }catch(e){
+    console.error('Document assistant:',e);
+    await say('Maaf, file belum bisa kubaca: '+e.message,'sad');
+  }finally{busy=false;}
+};
+
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Lanjut Mic':'Jeda Mic';};
 $('micToggle').onclick=async()=>{try{if(micEnabled){stopListening();}else{await ac.resume();await listen();}}catch(e){console.error(e);$('mic').textContent='Mikrofon gagal: '+e.message;}};
 $('hide').onclick=hide;$('close').onclick=()=>call('quit');
@@ -265,6 +304,8 @@ setInterval(async()=>{
 // Login cloud dinonaktifkan sementara untuk pengujian lokal.
 
 const mem=await call('memory');voice='kanade';call('save',{voice});size=mem.size||1;
+savedReminders=Array.isArray(mem.reminders)?mem.reminders:[];
+savedReminders.forEach(scheduleReminder);
 models=await call('models');await loadModel();frame();
 const h=new Date().getHours();
 say(night()?'Udah larut nih sayang, jangan lupa tidur ya~':`Selamat ${h<11?'pagi':h<18?'siang':'malam'} sayang~`);

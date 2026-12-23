@@ -5,6 +5,7 @@ export function createHandler(r){
   // Koreksi typo ringan untuk kata kerja dan nama situs yang umum.
   const aliases={
     bukain:'buka', bukak:'buka', buk:'buka', bukaa:'buka', bukainnya:'buka',
+    puterin:'putar', putarin:'putar',
     browser:'brave', brvae:'brave',
     carii:'cari', carikan:'cari', nyari:'cari', telusuri:'cari', searchh:'search',
     tabbaruu:'tabbaru', tabbru:'tabbaru',
@@ -41,7 +42,7 @@ export function createHandler(r){
     const keys=['buka','cari','search','tabbaru','youtube','instagram','google','facebook','twitter','tiktok','github','gmail','whatsapp','wikipedia','reddit','discord','tokopedia','shopee','chatgpt','openai','canva','pinterest','netflix','spotify'];
     let best=w,score=3;
     for(const k of keys){
-      const d=distance(w,k),limit=k.length<5?1:2;
+      const d=distance(w,k),limit=k.length<7?1:2;
       if(d<=limit&&d<score){best=k;score=d;}
     }
     return best;
@@ -70,13 +71,51 @@ export function createHandler(r){
     [/^(boleh lihat layar lagi|buka mata)$/,()=>r.eye(true)],
     [/^jam berapa( sekarang)?$/,()=>r.say(`Sekarang jam ${new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}, sayang~`)],
     [/^(?:set timer|atur timer) (\d+) (menit|jam)$/,m=>r.remind('waktunya habis',+m[1],m[2])],
-    [/^(?:ingetin|ingatkan) (?:aku )?(.+?) (\d+) (menit|jam)(?: lagi)?$/,m=>r.remind(m[1],+m[2],m[3])]
+    [/^(?:ingetin|ingatkan) (?:aku )?(.+?) (\d+) (menit|jam)(?: lagi)?$/,m=>r.remind(m[1],+m[2],m[3])],
+    [/^(?:lihat pengingat|daftar pengingat|pengingatku)$/,()=>r.listReminders()]
   ];
   return text=>{
     const t=normalize(text);
     if(!t)return false;
 
     for(const [re,fn] of table){const hit=t.match(re);if(hit)return fn(hit)??true;}
+
+    // Perintah Windows lokal: tidak membutuhkan Gemini atau koneksi internet.
+    const desktopApps={
+      notepad:'notepad',catatan:'notepad',calculator:'calculator',kalkulator:'calculator',
+      explorer:'explorer','file explorer':'explorer',pengaturan:'settings',settings:'settings',
+      'task manager':'taskmanager','pengelola tugas':'taskmanager',paint:'paint',chrome:'chrome',edge:'edge'
+    };
+    let appMatch=t.match(/^(?:buka|jalankan|nyalakan) (notepad|catatan|calculator|kalkulator|explorer|file explorer|pengaturan|settings|task manager|pengelola tugas|paint|chrome|edge)$/);
+    if(appMatch){
+      const app=desktopApps[appMatch[1]];
+      return action('Siap, aku buka '+appMatch[1]+' ya~',()=>r.call('openApp',app),appMatch[1]+' sudah kubuka~');
+    }
+
+    // Kontrol media dan Windows dilakukan melalui daftar aksi yang diizinkan.
+    if(/^(?:volume naik|naikkan volume|besarkan volume|besarin suara)$/.test(t))
+      return action('Siap, aku besarkan volumenya~',()=>r.call('runAction','up'),'Volume sudah dinaikkan~');
+    if(/^(?:volume turun|turunkan volume|kecilkan volume|kecilin suara)$/.test(t))
+      return action('Siap, aku kecilkan volumenya~',()=>r.call('runAction','down'),'Volume sudah diturunkan~');
+    if(/^(?:mute|bisukan suara|matikan suara)$/.test(t))
+      return action('Oke, aku bisukan dulu~',()=>r.call('runAction','mute'),'Suara sudah dibisukan~');
+    if(/^(?:putar|lanjutkan musik|play musik)$/.test(t))
+      return action('Siap, aku lanjutkan media~',()=>r.call('runAction','play'),'Media sudah diperintahkan untuk diputar~');
+    if(/^(?:pause|jeda musik|hentikan sementara)$/.test(t))
+      return action('Oke, aku jeda dulu~',()=>r.call('runAction','pause'),'Media sudah dijeda~');
+    if(/^(?:lagu berikutnya|next|next lagu)$/.test(t))
+      return action('Siap, lagu berikutnya~',()=>r.call('runAction','next'),'Perintah lagu berikutnya sudah dikirim~');
+    if(/^(?:lagu sebelumnya|previous|previous lagu|back|back lagu)$/.test(t))
+      return action('Siap, kembali ke lagu sebelumnya~',()=>r.call('runAction','previous'),'Perintah lagu sebelumnya sudah dikirim~');
+    if(/^(?:ambil screenshot|screenshot|tangkapan layar)$/.test(t))
+      return action('Sebentar, aku ambil tangkapan layar~',()=>r.call('runAction','screenshot'),'Screenshot sudah disimpan di folder Pictures~');
+    if(/^(?:kunci layar|lock screen|kunci komputer)$/.test(t))
+      return action('Oke, aku kunci layar sekarang~',()=>r.call('runAction','lock'),'Perintah kunci layar sudah dijalankan~');
+
+    // Pencarian file lokal tidak mengirim kata kunci ke internet.
+    let localSearch=t.match(/^(?:cari|temukan) file (.+)$/);
+    if(localSearch)
+      return action('Siap, aku cari file '+localSearch[1]+' di Windows~',()=>r.call('searchFiles',localSearch[1]),'Pencarian file Windows sudah kubuka~');
 
     // Fokus ke Brave tanpa membuat tab tambahan.
     if(/^(?:buka|jalankan) brave$/.test(t))
