@@ -73,7 +73,7 @@ Langkah yang diizinkan:
 - {"action":"enter"}
 - {"action":"wait","ms":800}
 Batas maksimal 6 langkah. Jangan pernah mengontrol aplikasi selain Brave. Jangan menghapus data, mengirim pesan, membeli, login, mengisi kredensial, atau mengirim formulir. Untuk pencarian YouTube, navigasikan dengan urutan buka Brave, Ctrl+L, ketik URL hasil pencarian YouTube yang sudah di-encode, lalu Enter. Jangan mengklaim video sudah diputar; membuka hasil pencarian bukan berarti memulai pemutaran. Jika permintaan tidak bisa dijalankan melalui langkah yang diizinkan, kembalikan steps kosong dan jelaskan singkat.`;
-  const raw=await gemini([{text:instruction+"\nPermintaan: "+String(text).slice(0,1800)}],"Kamu adalah planner tindakan browser. Keluarkan JSON valid tanpa markdown atau teks tambahan.");
+  const raw=await chat(instruction+"\nPermintaan: "+String(text).slice(0,1800),"Kamu adalah planner tindakan browser. Keluarkan JSON valid tanpa markdown atau teks tambahan.");
   let parsed;
   try{parsed=JSON.parse(raw.replace(/^\`\`\`(?:json)?\s*/i,'').replace(/\s*\`\`\`$/,''));}
   catch{throw new Error('AI mengirim rencana yang formatnya tidak valid');}
