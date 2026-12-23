@@ -55,9 +55,25 @@ async function play(text,pitch,rate,fp,my){
     await new Promise(done=>{source=ac.createBufferSource();source.buffer=audio;gain.gain.value=focusMode?.6:1;source.connect(gain);source.onended=done;source.start();});
   }catch(e){
     if(my!==ticket)return;
-    console.error('ElevenLabs TTS:',e);
-    $('mic').textContent='Suara ElevenLabs gagal · cek API key/Voice ID';
-    fakeTalk=false;
+    console.warn('Cloud TTS tidak tersedia, memakai suara sistem:',e);
+    // Fallback gratis melalui suara bawaan Windows/Web Speech API.
+    if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){
+      $('mic').textContent='TTS tidak tersedia · periksa suara sistem';
+      fakeTalk=false;
+      throw e;
+    }
+    await new Promise((resolve,reject)=>{
+      speechSynthesis.cancel();
+      const utterance=new SpeechSynthesisUtterance(text);
+      const voices=speechSynthesis.getVoices();
+      utterance.voice=voices.find(v=>/^id(-|_)/i.test(v.lang))||voices.find(v=>/indones/i.test(v.name))||null;
+      utterance.lang=utterance.voice?.lang||'id-ID';
+      utterance.rate=1;
+      utterance.pitch=1.08;
+      utterance.onend=resolve;
+      utterance.onerror=event=>reject(new Error('Suara sistem gagal: '+event.error));
+      if(my===ticket)speechSynthesis.speak(utterance);else resolve();
+    });
   }
 }
 function pop(){
@@ -313,4 +329,10 @@ window.rey.onTerminalCommand(async({id,text})=>{
   try{const result=await handle(text,true,true);window.rey.terminalResult({id,result:result||'Perintah diteruskan ke pengendali.'});}
   catch(e){window.rey.terminalResult({id,error:e.message});}
 });
-$('mic').textContent='Mikrofon belum diaktifkan';
+// Nyalakan mikrofon otomatis saat aplikasi siap. Tombol manual tetap tersedia
+// jika Windows meminta izin atau perangkat audio belum siap.
+$('mic').textContent='Mengaktifkan mikrofon...';
+ac.resume().then(()=>listen()).catch(e=>{
+  console.warn('Auto-start microphone:',e);
+  $('mic').textContent='Mikrofon belum aktif · klik Aktifkan Mic';
+});
