@@ -4,7 +4,7 @@ export function createHandler(r){
 
   // Koreksi typo ringan untuk kata kerja dan nama situs yang umum.
   const aliases={
-    bukain:'buka', bukak:'buka', buk:'buka', bukaa:'buka', bukainnya:'buka',
+    bukain:'buka', bukak:'buka', buk:'buka', bukaa:'buka', bukainnya:'buka',\n    puterin:'putar', putarin:'putar',
     browser:'brave', brvae:'brave',
     carii:'cari', carikan:'cari', nyari:'cari', telusuri:'cari', searchh:'search',
     tabbaruu:'tabbaru', tabbru:'tabbaru',
@@ -83,9 +83,9 @@ export function createHandler(r){
     const desktopApps={
       notepad:'notepad',catatan:'notepad',calculator:'calculator',kalkulator:'calculator',
       explorer:'explorer','file explorer':'explorer',pengaturan:'settings',settings:'settings',
-      'task manager':'taskmanager','pengelola tugas':'taskmanager',paint:'paint'
+      'task manager':'taskmanager','pengelola tugas':'taskmanager',paint:'paint',chrome:'chrome',edge:'edge'
     };
-    let appMatch=t.match(/^(?:buka|jalankan|nyalakan) (notepad|catatan|calculator|kalkulator|explorer|file explorer|pengaturan|settings|task manager|pengelola tugas|paint)$/);
+    let appMatch=t.match(/^(?:buka|jalankan|nyalakan) (notepad|catatan|calculator|kalkulator|explorer|file explorer|pengaturan|settings|task manager|pengelola tugas|paint|chrome|edge)$/);
     if(appMatch){
       const app=desktopApps[appMatch[1]];
       return action('Siap, aku buka '+appMatch[1]+' ya~',()=>r.call('openApp',app),appMatch[1]+' sudah kubuka~');
@@ -104,7 +104,7 @@ export function createHandler(r){
       return action('Oke, aku jeda dulu~',()=>r.call('runAction','pause'),'Media sudah dijeda~');
     if(/^(?:lagu berikutnya|next|next lagu)$/.test(t))
       return action('Siap, lagu berikutnya~',()=>r.call('runAction','next'),'Perintah lagu berikutnya sudah dikirim~');
-    if(/^(?:lagu sebelumnya|previous|previous lagu)$/.test(t))
+    if(/^(?:lagu sebelumnya|previous|previous lagu|back|back lagu)$/.test(t))
       return action('Siap, kembali ke lagu sebelumnya~',()=>r.call('runAction','previous'),'Perintah lagu sebelumnya sudah dikirim~');
     if(/^(?:ambil screenshot|screenshot|tangkapan layar)$/.test(t))
       return action('Sebentar, aku ambil tangkapan layar~',()=>r.call('runAction','screenshot'),'Screenshot sudah disimpan di folder Pictures~');
