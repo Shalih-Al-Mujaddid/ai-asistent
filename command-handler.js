@@ -48,7 +48,7 @@ export function createHandler(r){
     return best;
   };
   const normalize=s=>String(s||'').toLowerCase()
-    .replace(/[.,!?~]/g,' ').replace(/\b(o+i+|u+y+|tolong|dong|ya|sayang|please)\b/g,' ')
+    .replace(/[.,!?~]/g,' ').replace(/\b(o+i+|u+y+|rey|aku|kamu|bisa|mau|tolong|dong|ya|sayang|please)\b/g,' ')
     .replace(/\s+/g,' ').trim().split(' ').map(fixWord).join(' ');
   const openSite=(site,newTab)=>{
     const url=sites[site]||(/^https?:\/\//i.test(site)?site:/^[\w-]+(?:\.[\w-]+)+(?:\/.*)?$/.test(site)?'https://'+site:'https://'+site+'.com');
@@ -59,6 +59,7 @@ export function createHandler(r){
   };
   const table=[
     [/^suara (imut|dewasa|berat|tante|normal)$/,m=>r.setVoice(voices[m[1]])],
+    [/^(?:baca|bacakan|ringkas) (?:file|dokumen)$/,()=>r.readFile()],
     [/^ganti( baju| karakter| kostum)?$/,()=>r.swap()],
     [/^(gedein|perbesar)$/,()=>r.scale(1.15)],
     [/^(kecilin|perkecil)$/,()=>r.scale(1/1.15)],
