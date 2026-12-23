@@ -78,6 +78,43 @@ export function createHandler(r){
 
     for(const [re,fn] of table){const hit=t.match(re);if(hit)return fn(hit)??true;}
 
+    // Perintah Windows lokal: tidak membutuhkan Gemini atau koneksi internet.
+    const desktopApps={
+      notepad:'notepad',catatan:'notepad',calculator:'calculator',kalkulator:'calculator',
+      explorer:'explorer','file explorer':'explorer',pengaturan:'settings',settings:'settings',
+      'task manager':'taskmanager','pengelola tugas':'taskmanager',paint:'paint'
+    };
+    let appMatch=t.match(/^(?:buka|jalankan|nyalakan) (notepad|catatan|calculator|kalkulator|explorer|file explorer|pengaturan|settings|task manager|pengelola tugas|paint)$/);
+    if(appMatch){
+      const app=desktopApps[appMatch[1]];
+      return action('Siap, aku buka '+appMatch[1]+' ya~',()=>r.call('openApp',app),appMatch[1]+' sudah kubuka~');
+    }
+
+    // Kontrol media dan Windows dilakukan melalui daftar aksi yang diizinkan.
+    if(/^(?:volume naik|naikkan volume|besarkan volume|besarin suara)$/.test(t))
+      return action('Siap, aku besarkan volumenya~',()=>r.call('runAction','up'),'Volume sudah dinaikkan~');
+    if(/^(?:volume turun|turunkan volume|kecilkan volume|kecilin suara)$/.test(t))
+      return action('Siap, aku kecilkan volumenya~',()=>r.call('runAction','down'),'Volume sudah diturunkan~');
+    if(/^(?:mute|bisukan suara|matikan suara)$/.test(t))
+      return action('Oke, aku bisukan dulu~',()=>r.call('runAction','mute'),'Suara sudah dibisukan~');
+    if(/^(?:putar|lanjutkan musik|play musik)$/.test(t))
+      return action('Siap, aku lanjutkan media~',()=>r.call('runAction','play'),'Media sudah diperintahkan untuk diputar~');
+    if(/^(?:pause|jeda musik|hentikan sementara)$/.test(t))
+      return action('Oke, aku jeda dulu~',()=>r.call('runAction','pause'),'Media sudah dijeda~');
+    if(/^(?:lagu berikutnya|next|next lagu)$/.test(t))
+      return action('Siap, lagu berikutnya~',()=>r.call('runAction','next'),'Perintah lagu berikutnya sudah dikirim~');
+    if(/^(?:lagu sebelumnya|previous|previous lagu)$/.test(t))
+      return action('Siap, kembali ke lagu sebelumnya~',()=>r.call('runAction','previous'),'Perintah lagu sebelumnya sudah dikirim~');
+    if(/^(?:ambil screenshot|screenshot|tangkapan layar)$/.test(t))
+      return action('Sebentar, aku ambil tangkapan layar~',()=>r.call('runAction','screenshot'),'Screenshot sudah disimpan di folder Pictures~');
+    if(/^(?:kunci layar|lock screen|kunci komputer)$/.test(t))
+      return action('Oke, aku kunci layar sekarang~',()=>r.call('runAction','lock'),'Perintah kunci layar sudah dijalankan~');
+
+    // Pencarian file lokal tidak mengirim kata kunci ke internet.
+    let localSearch=t.match(/^(?:cari|temukan) file (.+)$/);
+    if(localSearch)
+      return action('Siap, aku cari file '+localSearch[1]+' di Windows~',()=>r.call('searchFiles',localSearch[1]),'Pencarian file Windows sudah kubuka~');
+
     // Fokus ke Brave tanpa membuat tab tambahan.
     if(/^(?:buka|jalankan) brave$/.test(t))
       return action('Siap, aku buka Brave ya~',()=>r.call('browserFocus'),'Brave sudah siap~');
