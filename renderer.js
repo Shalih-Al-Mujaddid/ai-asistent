@@ -214,7 +214,7 @@ async function listen(){
       .catch(console.error).finally(()=>pending=false);
   };
   micSource.connect(p);p.connect(mc.destination);micEnabled=true;
-  $('mic').textContent='Mikrofon aktif · ucapkan oi/uy';$('micToggle').textContent='Jeda Mic';
+  $('mic').textContent='Mikrofon aktif · selalu mendengarkan';
 }
 function stopListening(){
   micEnabled=false;
@@ -222,7 +222,7 @@ function stopListening(){
   micStream?.getTracks().forEach(t=>t.stop());
   micContext?.close().catch(()=>{});
   micStream=null;micContext=null;micProcessor=null;micSource=null;
-  $('mic').textContent='Mikrofon nonaktif';$('micToggle').textContent='Aktifkan Mic';
+  $('mic').textContent='Mikrofon nonaktif';
 }
 function wav(chunks){
   const n=chunks.reduce((a,c)=>a+c.length,0),v=new DataView(new ArrayBuffer(44+n*2));
@@ -312,13 +312,13 @@ $('readFile').onclick=async()=>{
   }finally{busy=false;}
 };
 
-$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Lanjut Mic':'Jeda Mic';};
-$('micToggle').onclick=async()=>{try{if(micEnabled){stopListening();}else{await ac.resume();await listen();}}catch(e){console.error(e);$('mic').textContent='Mikrofon gagal: '+e.message;}};
+
+
 $('hide').onclick=hide;$('close').onclick=()=>call('quit');
 window.rey.on(m=>m==='hide'?hide():appear());
 setInterval(()=>{
   const left=Math.max(0,activeUntil-Date.now()),fmt=ms=>`${ms/60000|0}:${String(ms/1000%60|0).padStart(2,'0')}`;
-  $('mic').textContent=muted?'Muted':silent?'Silent':left?`Aktif ${fmt(left)}`:'Standby "oi/uy"';
+  $('mic').textContent=micEnabled?'Mikrofon aktif · selalu mendengarkan': 'Menyiapkan mikrofon...';
   $('voice').textContent='Suara Kanade';$('eye').textContent=eyeOn?'Mata buka':'Mata tutup';
   $('timer').textContent=timers.length?'Timer '+fmt(Math.min(...timers.map(t=>t.end))-Date.now()):'';
 },500);
@@ -342,10 +342,9 @@ window.rey.onTerminalCommand(async({id,text})=>{
   try{const result=await handle(text,true,true);window.rey.terminalResult({id,result:result||'Perintah diteruskan ke pengendali.'});}
   catch(e){window.rey.terminalResult({id,error:e.message});}
 });
-// Nyalakan mikrofon otomatis saat aplikasi siap. Tombol manual tetap tersedia
-// jika Windows meminta izin atau perangkat audio belum siap.
+// Mikrofon otomatis dan terus aktif selama aplikasi berjalan.
 $('mic').textContent='Mengaktifkan mikrofon...';
 ac.resume().then(()=>listen()).catch(e=>{
   console.warn('Auto-start microphone:',e);
-  $('mic').textContent='Mikrofon belum aktif · klik Aktifkan Mic';
+  $('mic').textContent='Izin/perangkat mikrofon bermasalah · periksa pengaturan Windows';
 });
