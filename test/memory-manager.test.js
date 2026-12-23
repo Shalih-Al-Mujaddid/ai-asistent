@@ -12,13 +12,17 @@ test('persists conversation history, facts, and document summaries',()=>{
     memory.init(file);
     memory.add('oi','iya','Pengguna menyukai jawaban ringkas');
     memory.addDocument('catatan.txt','Isi dokumen tentang proyek.');
+    memory.save({reminders:[{id:'reminder-1',message:'cek proyek',end:Date.now()+60000},{id:2,message:'data rusak',end:'besok'}]});
     const saved=memory.load();
     assert.equal(saved.history.at(-1).user,'oi');
     assert.equal(saved.facts.at(-1),'Pengguna menyukai jawaban ringkas');
     assert.equal(saved.documents.at(-1).summary,'Isi dokumen tentang proyek.');
+    assert.equal(saved.reminders.length,1);
+    assert.equal(saved.reminders[0].message,'cek proyek');
     memory.init(file);
     assert.equal(memory.load().history.at(-1).rey,'iya');
     assert.equal(memory.load().documents.at(-1).name,'catatan.txt');
+    assert.equal(memory.load().reminders.length,1);
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 
