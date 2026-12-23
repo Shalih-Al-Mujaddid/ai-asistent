@@ -47,6 +47,24 @@ async function say(text,emo='happy'){
   await play(text,pitch,rate,fp,my);
   if(my===ticket){speaking=false;bubbleT=setTimeout(()=>$('bubble').hidden=true,4000);}
 }
+async function playWithWindowsVoice(text,my){
+  if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))throw new Error('Suara bawaan Windows tidak tersedia');
+  await new Promise((resolve,reject)=>{
+    const utterance=new SpeechSynthesisUtterance(text);
+    const voices=speechSynthesis.getVoices();
+    const indonesian=voices.filter(v=>/^id([-_]|$)/i.test(v.lang));
+    const preferred=indonesian.find(v=>/female|woman|gadis| perempuan/i.test(v.name))||indonesian[0];
+    if(preferred)utterance.voice=preferred;
+    utterance.lang=preferred?.lang||'id-ID';
+    utterance.pitch=voice==='dewasa'?.88:voice==='aoi'||voice==='imut'?1.12:1;
+    utterance.rate=voice==='dewasa'?.94:voice==='imut'?1.04:1;
+    utterance.volume=focusMode?.6:1;
+    utterance.onend=resolve;
+    utterance.onerror=event=>reject(new Error(event.error||'Windows TTS gagal'));
+    if(my!==ticket){resolve();return;}
+    speechSynthesis.speak(utterance);
+  });
+}
 async function play(text,pitch,rate,fp,my){
   try{
     const raw=await call('tts',{text,pitch,rate});
@@ -55,9 +73,14 @@ async function play(text,pitch,rate,fp,my){
     await new Promise(done=>{source=ac.createBufferSource();source.buffer=audio;gain.gain.value=focusMode?.6:1;source.connect(gain);source.onended=done;source.start();});
   }catch(e){
     if(my!==ticket)return;
-    console.error('ElevenLabs TTS:',e);
-    $('mic').textContent='Suara ElevenLabs gagal · cek API key/Voice ID';
-    fakeTalk=false;
+    console.warn('ElevenLabs TTS tidak tersedia, beralih ke suara Windows:',e);
+    try{
+      await playWithWindowsVoice(text,my);
+    }catch(fallbackError){
+      if(my!==ticket)return;
+      console.error('Windows TTS:',fallbackError);
+      $('mic').textContent='Suara gagal · periksa suara Windows';
+    }
   }
 }
 function pop(){
