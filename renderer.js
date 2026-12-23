@@ -115,6 +115,14 @@ const r={call,say,hide,appear,
       return ok?after:'Perintah gagal dijalankan.';
     }finally{busy=false;}
   },
+  async readFile(){
+    const document=await call('readFile');
+    if(!document){await say('Oke, tidak jadi membaca file~','neutral');return;}
+    await say('Aku sedang membaca '+document.name+' dulu ya~','relaxed');
+    const result=await call('summarizeDocument',document);
+    await say(result.text,'happy');
+    return result.text;
+  },
   setVoice(v){voice=v;call('save',{voice});say(`Sekarang aku pakai suara ${v} ya, sayang~`);},
   async swap(){
     if(models.length<2)return say('Taruh minimal dua file VRM di folder assets dulu ya, sayang.','sad');
