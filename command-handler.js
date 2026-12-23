@@ -11,7 +11,7 @@ export function createHandler(r){
     yt:'youtube', yutub:'youtube', youtub:'youtube',
     ig:'instagram', instgram:'instagram', instagran:'instagram', instagrm:'instagram',
     gogle:'google', googl:'google', facebok:'facebook', twiter:'twitter',
-    tiktokk:'tiktok', tokopediaa:'tokopedia', shopee:'shopee'
+    tiktokk:'tiktok', tokopediaa:'tokopedia', shopee:'shopee', calculator:'calc', kalkulator:'calc', catatan:'notepad', notes:'notepad', folder:'explorer', filemanager:'explorer', taskmgr:'taskmanager', 'task-manager':'taskmanager', pengaturan:'settings', setting:'settings', code:'vscode'
   };
   const sites={
     youtube:'https://www.youtube.com', instagram:'https://www.instagram.com',
@@ -81,6 +81,24 @@ export function createHandler(r){
     // Fokus ke Brave tanpa membuat tab tambahan.
     if(/^(?:buka|jalankan) brave$/.test(t))
       return action('Siap, aku buka Brave ya~',()=>r.call('browserFocus'),'Brave sudah siap~');
+
+    // Buka aplikasi Windows dari daftar aman; tidak menjalankan perintah shell bebas.
+    let appMatch=t.match(/^(?:buka|jalankan) (brave|notepad|calc|explorer|paint|taskmanager|settings|cmd|powershell|vscode)$/);
+    if(appMatch)return action('Siap, aku buka '+appMatch[1]+' ya~',()=>r.call('openApp',appMatch[1]),appMatch[1]+' sudah diminta terbuka~');
+
+    const systemCommands=[
+      [/^(?:next|berikutnya|lagu selanjutnya|skip lagu)$/, 'next', 'Oke, aku lanjutkan media berikutnya~'],
+      [/^(?:back|previous|sebelumnya|lagu sebelumnya)$/, 'prev', 'Oke, aku kembali ke media sebelumnya~'],
+      [/^(?:pause|jeda|jeda musik|play pause|lanjutkan musik|resume)$/, 'play', 'Kontrol putar/jeda sudah kukirim~'],
+      [/^(?:volume naik|keraskan suara|besarkan volume)$/, 'up', 'Volume sudah kunaikkan~'],
+      [/^(?:volume turun|kecilkan volume|pelankan suara)$/, 'down', 'Volume sudah kuturunkan~'],
+      [/^(?:mute|senyapkan suara|bisukan suara)$/, 'mute', 'Suara sistem sudah kumute~'],
+      [/^(?:screenshot|ambil screenshot|tangkap layar)$/, 'screenshot', 'Screenshot sudah kusimpan di folder Pictures~'],
+      [/^(?:kunci layar|lock screen)$/, 'lock', 'Aku kirim perintah untuk mengunci layar~']
+    ];
+    for(const [re,name,reply] of systemCommands){
+      if(re.test(t))return action('Siap, aku kerjakan ya~',()=>r.call('systemAction',name),reply);
+    }
 
     // Buka tab kosong.
     if(/^(?:buka |buat )?(?:tab baru|tab kosong|tabbaru)$/.test(t))
