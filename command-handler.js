@@ -42,7 +42,7 @@ export function createHandler(r){
     const keys=['buka','cari','search','tabbaru','youtube','instagram','google','facebook','twitter','tiktok','github','gmail','whatsapp','wikipedia','reddit','discord','tokopedia','shopee','chatgpt','openai','canva','pinterest','netflix','spotify'];
     let best=w,score=3;
     for(const k of keys){
-      const d=distance(w,k),limit=k.length<5?1:2;
+      const d=distance(w,k),limit=k.length<7?1:2;
       if(d<=limit&&d<score){best=k;score=d;}
     }
     return best;
