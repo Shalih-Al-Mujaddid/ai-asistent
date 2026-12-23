@@ -1,6 +1,7 @@
 const {app,BrowserWindow,Tray,Menu,nativeImage,globalShortcut,ipcMain,screen,shell}=require('electron');
 const fs=require('fs'),path=require('path'),http=require('http');
 const media=require('./media-controller'),watcher=require('./screen-watcher'),memory=require('./memory-manager'),ai=require('./ai-client');
+const {createCapabilityRegistry}=require('./capability-registry');
 let win,tray;
 const terminalPending=new Map();let terminalSeq=0;
 
@@ -72,6 +73,26 @@ const api={
   show:()=>win.showInactive(),
   quit:()=>app.quit()
 };
+const capabilities=createCapabilityRegistry();
+const empty={type:'object',properties:{},additionalProperties:false};
+const stringParam=(name,maxLength=500)=>({type:'object',properties:{[name]:{type:'string',maxLength}},required:[name],additionalProperties:false});
+const register=(definition,handler)=>capabilities.register(definition,handler);
+register({id:'browser_focus',name:'Fokuskan Brave',description:'Membawa browser Brave ke depan.',parameters:empty},()=>api.browserFocus());
+register({id:'browser_new_tab',name:'Buka tab baru',description:'Membuka tab kosong baru di Brave.',parameters:empty},()=>api.browserTab());
+register({id:'browser_open_url',name:'Buka alamat web',description:'Membuka alamat HTTP atau HTTPS di Brave.',parameters:stringParam('url',2048)},({url})=>{
+  let parsed;try{parsed=new URL(url);}catch{throw new Error('Alamat web tidak valid');}
+  if(!['http:','https:'].includes(parsed.protocol))throw new Error('Hanya alamat HTTP dan HTTPS yang diizinkan');
+  return api.browserUrl(parsed.href);
+});
+register({id:'browser_search',name:'Cari di web',description:'Mencari teks melalui browser Brave.',parameters:stringParam('query',500)},({query})=>api.browserSearch(query));
+register({id:'open_app',name:'Buka aplikasi Windows',description:'Membuka aplikasi desktop yang ada dalam daftar aman.',parameters:{type:'object',properties:{app:{type:'string',enum:['notepad','calculator','explorer','settings','taskmanager','paint','chrome','edge']}},required:['app'],additionalProperties:false}},({app})=>api.openApp(app));
+register({id:'media_action',name:'Kontrol media atau sistem',description:'Menjalankan satu aksi media yang telah diizinkan.',parameters:{type:'object',properties:{action:{type:'string',enum:['up','down','mute','play','pause','next','previous','screenshot','lock']}},required:['action'],additionalProperties:false},requiresConfirmation:true},({action})=>api.runAction(action));
+register({id:'search_files',name:'Cari file lokal',description:'Mencari nama file di komputer pengguna.',parameters:stringParam('query',200)},({query})=>api.searchFiles(query));
+register({id:'read_document',name:'Baca dokumen',description:'Membuka alur pembacaan dokumen yang sudah tersedia di Rey.',parameters:empty},()=>api.readFile());
+register({id:'screen_active_window',name:'Baca judul jendela aktif',description:'Mengambil judul jendela aktif untuk konteks layar. Gunakan hanya jika pengguna meminta bantuan terkait layar.',parameters:empty,permission:'screen_context',requiresConfirmation:true},()=>api.active());
+api.capabilitiesList=()=>capabilities.list();
+api.capabilitiesGet=id=>capabilities.get(id);
+api.capabilitiesExecute=({id,args,confirmed}={})=>capabilities.execute(id,args,{confirmed:confirmed===true});
 app.whenReady().then(()=>{
   memory.init(path.join(app.getPath('userData'),'memory.json'));
   ai.init(__dirname,memory,watcher,media);
