@@ -7,7 +7,8 @@ function normalize(value){
     voice:['dewasa','imut','normal'].includes(v.voice)?v.voice:'dewasa',
     history:Array.isArray(v.history)?v.history.filter(x=>x&&typeof x.user==='string'&&typeof x.rey==='string').slice(-40):[],
     facts:Array.isArray(v.facts)?v.facts.filter(x=>typeof x==='string').slice(-50):[],
-    documents:Array.isArray(v.documents)?v.documents.filter(x=>x&&typeof x.name==='string'&&typeof x.summary==='string').slice(-10):[]
+    documents:Array.isArray(v.documents)?v.documents.filter(x=>x&&typeof x.name==='string'&&typeof x.summary==='string').slice(-10):[],
+    reminders:Array.isArray(v.reminders)?v.reminders.filter(x=>x&&typeof x.id==='string'&&typeof x.message==='string'&&Number.isFinite(x.end)).slice(-50):[]
   };
 }
 function write(){
