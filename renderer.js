@@ -164,17 +164,32 @@ function confused(){
 }
 
 // ---- mikrofon: deteksi suara lalu transkripsi Gemini ----
-let micStream=null,micContext=null,micProcessor=null,micSource=null,micEnabled=false;
+let micStream=null,micContext=null,micProcessor=null,micSource=null,micEnabled=false,micError='';
 async function listen(){
   if(micEnabled)return;
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error('Akses mikrofon tidak tersedia di sistem ini.');
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
   micStream=stream;
-  const mc=new AudioContext({sampleRate:16000}),p=mc.createScriptProcessor(2048,1,1);
+  const mc=new AudioContext({sampleRate:16000}),p=mc.createScriptProcessor(2048,1,1),silentOutput=mc.createGain();
+  silentOutput.gain.value=0;
   micContext=mc;micProcessor=p;micSource=mc.createMediaStreamSource(stream);
   let pre=[],rec=null,quiet=0,loud=0,pending=false;
   p.onaudioprocess=e=>{
-    if(muted||speaking||pending){rec=null;pre=[];return;}
-    const s=e.inputBuffer.getChannelData(0).slice(),on=Math.sqrt(s.reduce((a,v)=>a+v*v,0)/s.length)>.02;
+    if(muted||pending){rec=null;pre=[];return;}
+    const s=e.inputBuffer.getChannelData(0).slice();
+    const rms=Math.sqrt(s.reduce((a,v)=>a+v*v,0)/s.length);
+    const on=rms>.02;
+    // Saat Rey berbicara, tetap pantau suara pengguna. Ambang lebih tinggi
+    // mengurangi risiko suara Rey sendiri dianggap sebagai interupsi.
+    if(speaking){
+      if(rms>.055){
+        stopTalk();
+        rec=[...pre,s];pre=[];quiet=0;loud=1;
+      }else{
+        pre=[...pre,s].slice(-4);
+      }
+      return;
+    }
     if(!rec){pre=[...pre,s].slice(-4);if(on){rec=[...pre];quiet=0;loud=1;}return;}
     rec.push(s);on?(loud++,quiet=0):quiet++;
     if(quiet<7&&rec.length<80)return;
@@ -182,10 +197,11 @@ async function listen(){
     if(loud<2)return;
     pending=true;
     call('transcribe',wav(chunks)).then(t=>{if(t)return handle(t);if(Date.now()<activeUntil&&loud>5)confused();})
-      .catch(console.error).finally(()=>pending=false);
+      .catch(e=>{micError='Transkripsi gagal: '+e.message;console.error(e);}).finally(()=>pending=false);
   };
-  micSource.connect(p);p.connect(mc.destination);micEnabled=true;
-  $('mic').textContent='Mikrofon aktif · ucapkan oi/uy';$('micToggle').textContent='Jeda Mic';
+  micSource.connect(p);p.connect(silentOutput);silentOutput.connect(mc.destination);
+  micEnabled=true;micError='';
+  $('mic').textContent='Mikrofon aktif · panggil oi/uy';$('micToggle').textContent='Jeda Mic';
 }
 function stopListening(){
   micEnabled=false;
@@ -193,6 +209,7 @@ function stopListening(){
   micStream?.getTracks().forEach(t=>t.stop());
   micContext?.close().catch(()=>{});
   micStream=null;micContext=null;micProcessor=null;micSource=null;
+  micError='';
   $('mic').textContent='Mikrofon nonaktif';$('micToggle').textContent='Aktifkan Mic';
 }
 function wav(chunks){
@@ -284,12 +301,21 @@ $('readFile').onclick=async()=>{
 };
 
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Lanjut Mic':'Jeda Mic';};
-$('micToggle').onclick=async()=>{try{if(micEnabled){stopListening();}else{await ac.resume();await listen();}}catch(e){console.error(e);$('mic').textContent='Mikrofon gagal: '+e.message;}};
+$('micToggle').onclick=async()=>{
+  try{
+    if(micEnabled){stopListening();}
+    else{await ac.resume();await listen();}
+  }catch(e){
+    micError='Mikrofon gagal: '+e.message;
+    console.error('Rey microphone:',e);
+    $('mic').textContent=micError;
+  }
+};
 $('hide').onclick=hide;$('close').onclick=()=>call('quit');
 window.rey.on(m=>m==='hide'?hide():appear());
 setInterval(()=>{
   const left=Math.max(0,activeUntil-Date.now()),fmt=ms=>`${ms/60000|0}:${String(ms/1000%60|0).padStart(2,'0')}`;
-  $('mic').textContent=muted?'Muted':silent?'Silent':left?`Aktif ${fmt(left)}`:'Standby "oi/uy"';
+  $('mic').textContent=muted?'Mikrofon dijeda':micEnabled?(left?`Mikrofon aktif · sesi ${fmt(left)}`:'Mikrofon aktif · panggil oi/uy'):(micError||'Mikrofon nonaktif');
   $('voice').textContent='Suara Kanade';$('eye').textContent=eyeOn?'Mata buka':'Mata tutup';
   $('timer').textContent=timers.length?'Timer '+fmt(Math.min(...timers.map(t=>t.end))-Date.now()):'';
 },500);
@@ -309,6 +335,15 @@ savedReminders.forEach(scheduleReminder);
 models=await call('models');await loadModel();frame();
 const h=new Date().getHours();
 say(night()?'Udah larut nih sayang, jangan lupa tidur ya~':`Selamat ${h<11?'pagi':h<18?'siang':'malam'} sayang~`);
+// Mulai mendengarkan saat aplikasi siap. Jika izin mikrofon ditolak, aplikasi
+// tetap berjalan dan pengguna masih bisa mengaktifkannya lewat tombol Mic.
+try{
+  await ac.resume();
+  await listen();
+}catch(e){
+  micError='Mikrofon belum aktif · klik Aktifkan Mic';
+  console.warn('Rey microphone permission:',e.message);
+}
 window.rey.onTerminalCommand(async({id,text})=>{
   try{const result=await handle(text,true,true);window.rey.terminalResult({id,result:result||'Perintah diteruskan ke pengendali.'});}
   catch(e){window.rey.terminalResult({id,error:e.message});}
