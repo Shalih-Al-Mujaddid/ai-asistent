@@ -62,3 +62,21 @@ test('rejects empty search without invoking the browser', () => {
   assert.equal(h.handler('cari'), false);
   assert.deepEqual(h.calls, []);
 });
+
+test('opens only an allowlisted Windows app from natural Indonesian', async () => {
+  const h = harness();
+  await h.handler('oi buka kalkulator');
+  assert.deepEqual(h.calls, [{ name: 'openApp', arg: 'calc' }]);
+});
+
+test('maps volume commands to Windows media keys', async () => {
+  const h = harness();
+  await h.handler('volume naik');
+  assert.deepEqual(h.calls, [{ name: 'systemAction', arg: 'up' }]);
+});
+
+test('maps screenshot request to local screenshot action', async () => {
+  const h = harness();
+  await h.handler('ambil screenshot');
+  assert.deepEqual(h.calls, [{ name: 'systemAction', arg: 'screenshot' }]);
+});
