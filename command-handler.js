@@ -4,7 +4,8 @@ export function createHandler(r){
 
   // Koreksi typo ringan untuk kata kerja dan nama situs yang umum.
   const aliases={
-    bukain:'buka', bukak:'buka', buk:'buka', bukaa:'buka', bukainnya:'buka',\n    puterin:'putar', putarin:'putar',
+    bukain:'buka', bukak:'buka', buk:'buka', bukaa:'buka', bukainnya:'buka',
+    puterin:'putar', putarin:'putar',
     browser:'brave', brvae:'brave',
     carii:'cari', carikan:'cari', nyari:'cari', telusuri:'cari', searchh:'search',
     tabbaruu:'tabbaru', tabbru:'tabbaru',
