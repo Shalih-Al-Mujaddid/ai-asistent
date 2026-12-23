@@ -160,7 +160,7 @@ const command=createHandler(r);
 async function handle(text,typed,fromTerminal=false){
   const t=text.trim();if(!t)return;
   const wake=/\b(?:o+i+|u+y+)\b/i.test(t),show=/^(muncul( lagi)?|sini)\W*$/i.test(t);
-  if(!typed&&!wake&&!show&&Date.now()>activeUntil)return;
+  // Tidak memakai wake word: setiap ucapan yang tertangkap mikrofon diproses sebagai percakapan.
   clearTimeout(retryT);lastTalk=Date.now();
   const sleepy=night()&&Date.now()>activeUntil;
   if(wake)pop();
@@ -189,7 +189,7 @@ async function listen(){
   micContext=mc;micProcessor=p;micSource=mc.createMediaStreamSource(stream);
   let pre=[],rec=null,quiet=0,loud=0,pending=false,interruptFrames=0;
   p.onaudioprocess=e=>{
-    if(muted||pending){rec=null;pre=[];interruptFrames=0;return;}
+    if(pending){rec=null;pre=[];interruptFrames=0;return;}
     const s=e.inputBuffer.getChannelData(0).slice();
     const level=Math.sqrt(s.reduce((a,v)=>a+v*v,0)/s.length);
     const on=level>.02;
