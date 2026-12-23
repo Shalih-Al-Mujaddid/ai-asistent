@@ -25,7 +25,7 @@ Perintah lokal berikut tidak memerlukan Gemini:
 - Media dan Windows: `volume naik`, `volume turun`, `mute`, `pause`, `next`, `back`, `screenshot`, `kunci layar`.
 - File: `cari file laporan` membuka pencarian file Windows.
 - Pengingat: `ingatkan aku cek tugas 30 menit lagi`, `set timer 5 menit`, `daftar pengingat`. Pengingat disimpan dan dijadwalkan ulang ketika aplikasi dibuka lagi.
-- Dokumen: klik **Baca File** untuk memilih PDF, TXT, Markdown, HTML, CSV, JSON, atau gambar PNG/JPG/WEBP. Batas file 8 MB; teks maksimal 1 MB. Ringkasan disimpan di memori Rey.
+- Dokumen: klik **Baca File** untuk memilih PDF, TXT, Markdown, HTML, CSV, JSON, atau gambar PNG/JPG/WEBP. Batas PDF/gambar 8 MB; dokumen teks maksimal 150 KB. Ringkasan disimpan di memori Rey.
 
 ## Pemeriksaan
 Jalankan `npm run verify` untuk pemeriksaan sintaks dan regression tests sebelum menggunakan build terbaru.
