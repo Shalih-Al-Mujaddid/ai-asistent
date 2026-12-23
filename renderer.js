@@ -244,6 +244,22 @@ function frame(){
 // ---- UI, proaktif, mulai ----
 $('text').onkeydown=e=>{if(e.key==='Enter'){handle(e.target.value,true);e.target.value='';}};
 $('text').onmousedown=()=>call('focusable');
+$('readFile').onclick=async()=>{
+  if(busy)return;
+  busy=true;
+  try{
+    await say('Pilih dokumen atau gambar yang mau aku baca ya~');
+    const document=await call('readFile');
+    if(!document){await say('Oke, tidak jadi membaca file~','neutral');return;}
+    await say('Aku sedang membaca '+document.name+' dulu ya~','relaxed');
+    const result=await call('summarizeDocument',document);
+    await say(result.text,'happy');
+  }catch(e){
+    console.error('Document assistant:',e);
+    await say('Maaf, file belum bisa kubaca: '+e.message,'sad');
+  }finally{busy=false;}
+};
+
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Lanjut Mic':'Jeda Mic';};
 $('micToggle').onclick=async()=>{try{if(micEnabled){stopListening();}else{await ac.resume();await listen();}}catch(e){console.error(e);$('mic').textContent='Mikrofon gagal: '+e.message;}};
 $('hide').onclick=hide;$('close').onclick=()=>call('quit');
