@@ -80,10 +80,10 @@ async function move(to){
 const offscreen=()=>innerWidth+250;
 
 // ---- sesi & perintah ----
-let activeUntil=0,silent=false,muted=false,eyeOn=true,lastTalk=Date.now(),retryT;
+let silent=false,eyeOn=true,lastTalk=Date.now(),retryT;
 const timers=[];
 let savedReminders=[];
-const activate=()=>{activeUntil=Date.now()+300000;silent=false;};
+const activate=()=>{silent=false;};
 function scheduleReminder(item){
   const t={id:item.id,end:item.end,message:item.message};
   timers.push(t);
@@ -121,7 +121,7 @@ const r={call,say,hide,appear,
     index=(index+1)%models.length;await loadModel();say('Gimana sayang, cocok nggak?');
   },
   scale(f){size=f?Math.min(2,Math.max(.5,size*f)):1;call('save',{size});say('Segini pas, sayang?');},
-  silence(){stopTalk();silent=true;activeUntil=0;$('bubble').hidden=true;},
+  silence(){stopTalk();silent=true;$('bubble').hidden=true;},
   reset(){x=home();say('Udah di pojok lagi, sayang~');},
   eye(v){eyeOn=v;call('eye',v);say(v?'Mataku udah kebuka, sayang~':'Oke, aku tutup mata dulu ya sayang.');},
   remind(msg,n,unit){
@@ -143,17 +143,8 @@ const r={call,say,hide,appear,
 const command=createHandler(r);
 async function handle(text,typed,fromTerminal=false){
   const t=text.trim();if(!t)return;
-  const wake=/\b(?:o+i+|u+y+)\b/i.test(t),show=/^(muncul( lagi)?|sini)\W*$/i.test(t);
-  if(!typed&&!wake&&!show&&Date.now()>activeUntil)return;
   clearTimeout(retryT);lastTalk=Date.now();
-  const sleepy=night()&&Date.now()>activeUntil;
-  if(wake)pop();
   activate();
-  if(!t.replace(/\b(o+i+|u+y+)\b|\W/gi,'')){
-    if(hidden)await appear('');
-    waveUntil=now()+2000;
-    return say(sleepy?'Eh iya sayang!':'Iya sayang? Kenapa nih?',sleepy?'surprised':'happy');
-  }
   const commandResult=command(t);if(commandResult){return await commandResult;}
   try{const a=await call('ask',{text:t});await say(a.text,a.emotion);return a.text;}
   catch(e){console.error(e);const msg='Gagal memproses perintah: '+e.message;say(msg,'sad');return msg;}
@@ -175,7 +166,7 @@ async function listen(){
   micContext=mc;micProcessor=p;micSource=mc.createMediaStreamSource(stream);
   let pre=[],rec=null,quiet=0,loud=0,pending=false;
   p.onaudioprocess=e=>{
-    if(muted||pending){rec=null;pre=[];return;}
+    if(pending){rec=null;pre=[];return;}
     const s=e.inputBuffer.getChannelData(0).slice();
     const rms=Math.sqrt(s.reduce((a,v)=>a+v*v,0)/s.length);
     const on=rms>.02;
@@ -196,12 +187,12 @@ async function listen(){
     const chunks=rec;rec=null;pre=[];
     if(loud<2)return;
     pending=true;
-    call('transcribe',wav(chunks)).then(t=>{if(t)return handle(t);if(Date.now()<activeUntil&&loud>5)confused();})
+    call('transcribe',wav(chunks)).then(t=>{if(t)return handle(t);if(loud>5)confused();})
       .catch(e=>{micError='Transkripsi gagal: '+e.message;console.error(e);}).finally(()=>pending=false);
   };
   micSource.connect(p);p.connect(silentOutput);silentOutput.connect(mc.destination);
   micEnabled=true;micError='';
-  $('mic').textContent='Mikrofon aktif · panggil oi/uy';$('micToggle').textContent='Jeda Mic';
+  $('mic').textContent='Mikrofon aktif · siap ngobrol';
 }
 function stopListening(){
   micEnabled=false;
@@ -210,7 +201,7 @@ function stopListening(){
   micContext?.close().catch(()=>{});
   micStream=null;micContext=null;micProcessor=null;micSource=null;
   micError='';
-  $('mic').textContent='Mikrofon nonaktif';$('micToggle').textContent='Aktifkan Mic';
+  $('mic').textContent='Mikrofon nonaktif';
 }
 function wav(chunks){
   const n=chunks.reduce((a,c)=>a+c.length,0),v=new DataView(new ArrayBuffer(44+n*2));
@@ -282,40 +273,9 @@ function frame(){
 }
 
 // ---- UI, proaktif, mulai ----
-$('text').onkeydown=e=>{if(e.key==='Enter'){handle(e.target.value,true);e.target.value='';}};
-$('text').onmousedown=()=>call('focusable');
-$('readFile').onclick=async()=>{
-  if(busy)return;
-  busy=true;
-  try{
-    await say('Pilih dokumen atau gambar yang mau aku baca ya~');
-    const document=await call('readFile');
-    if(!document){await say('Oke, tidak jadi membaca file~','neutral');return;}
-    await say('Aku sedang membaca '+document.name+' dulu ya~','relaxed');
-    const result=await call('summarizeDocument',document);
-    await say(result.text,'happy');
-  }catch(e){
-    console.error('Document assistant:',e);
-    await say('Maaf, file belum bisa kubaca: '+e.message,'sad');
-  }finally{busy=false;}
-};
-
-$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Lanjut Mic':'Jeda Mic';};
-$('micToggle').onclick=async()=>{
-  try{
-    if(micEnabled){stopListening();}
-    else{await ac.resume();await listen();}
-  }catch(e){
-    micError='Mikrofon gagal: '+e.message;
-    console.error('Rey microphone:',e);
-    $('mic').textContent=micError;
-  }
-};
-$('hide').onclick=hide;$('close').onclick=()=>call('quit');
 window.rey.on(m=>m==='hide'?hide():appear());
 setInterval(()=>{
-  const left=Math.max(0,activeUntil-Date.now()),fmt=ms=>`${ms/60000|0}:${String(ms/1000%60|0).padStart(2,'0')}`;
-  $('mic').textContent=muted?'Mikrofon dijeda':micEnabled?(left?`Mikrofon aktif · sesi ${fmt(left)}`:'Mikrofon aktif · panggil oi/uy'):(micError||'Mikrofon nonaktif');
+  $('mic').textContent=micEnabled?'Mikrofon aktif · siap ngobrol':(micError||'Mikrofon nonaktif');
   $('voice').textContent='Suara Kanade';$('eye').textContent=eyeOn?'Mata buka':'Mata tutup';
   $('timer').textContent=timers.length?'Timer '+fmt(Math.min(...timers.map(t=>t.end))-Date.now()):'';
 },500);
@@ -334,18 +294,17 @@ savedReminders=Array.isArray(mem.reminders)?mem.reminders:[];
 savedReminders.forEach(scheduleReminder);
 models=await call('models');await loadModel();frame();
 const h=new Date().getHours();
-say(night()?'Udah larut nih sayang, jangan lupa tidur ya~':`Selamat ${h<11?'pagi':h<18?'siang':'malam'} sayang~`);
-// Mulai mendengarkan saat aplikasi siap. Jika izin mikrofon ditolak, aplikasi
-// tetap berjalan dan pengguna masih bisa mengaktifkannya lewat tombol Mic.
+// Mikrofon otomatis aktif sebelum Rey menyapa.
 try{
   await ac.resume();
   await listen();
 }catch(e){
-  micError='Mikrofon belum aktif · klik Aktifkan Mic';
+  micError='Mikrofon belum aktif · izinkan akses mikrofon di Windows';
   console.warn('Rey microphone permission:',e.message);
 }
+say(night()?'Udah larut nih sayang, jangan lupa tidur ya~':`Selamat ${h<11?'pagi':h<18?'siang':'malam'} sayang~`);
 window.rey.onTerminalCommand(async({id,text})=>{
   try{const result=await handle(text,true,true);window.rey.terminalResult({id,result:result||'Perintah diteruskan ke pengendali.'});}
   catch(e){window.rey.terminalResult({id,error:e.message});}
 });
-$('mic').textContent='Mikrofon belum diaktifkan';
+$('mic').textContent=micEnabled?'Mikrofon aktif · siap ngobrol':(micError||'Mikrofon nonaktif');
