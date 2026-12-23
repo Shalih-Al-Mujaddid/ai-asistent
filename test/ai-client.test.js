@@ -16,7 +16,7 @@ test('uses Groq chat completions when GROQ_API_KEY is configured',async()=>{
   const os=require('node:os');
   const path=require('node:path');
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'rey-groq-test-'));
-  fs.writeFileSync(path.join(dir,'.env'),'GROQ_API_KEY=test-groq-key\\nAI_PROVIDER=groq\\nGROQ_MODEL=openai/gpt-oss-20b\\n');
+  fs.writeFileSync(path.join(dir,'.env'),'GROQ_API_KEY=test-groq-key\nAI_PROVIDER=groq\nGROQ_MODEL=openai/gpt-oss-20b\n');
   const originalFetch=global.fetch;
   let request;
   global.fetch=async(url,options)=>{
@@ -48,7 +48,7 @@ test('uses Groq Whisper endpoint for audio transcription',async()=>{
   const os=require('node:os');
   const path=require('node:path');
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'rey-groq-stt-test-'));
-  fs.writeFileSync(path.join(dir,'.env'),'GROQ_API_KEY=test-groq-key\\nAI_PROVIDER=groq\\n');
+  fs.writeFileSync(path.join(dir,'.env'),'GROQ_API_KEY=test-groq-key\nAI_PROVIDER=groq\n');
   const originalFetch=global.fetch;
   let request;
   global.fetch=async(url,options)=>{
