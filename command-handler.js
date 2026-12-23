@@ -94,7 +94,7 @@ export function createHandler(r){
 
     // Gabungkan permintaan membuka YouTube, mencari lagu, lalu memutarnya.
     // Frasa tindakan terakhir tidak boleh ikut menjadi kata pencarian.
-    m=t.match(/^(?:buka )?youtube (?:dan|terus|lalu|kemudian) (?:cari|search) (.+?) (?:dan )?(?:langsung )?(?:putar|putarkan|mainkan|play|dengarkan|setel)(?: lagunya| lagu itu| itu)?$/);
+    m=t.match(/^(?:buka )?youtube (?:dan|terus|lalu|kemudian) (?:cari|search) (.+?)(?: (?:dan|terus|lalu|kemudian))? (?:langsung )?(?:putar|putarkan|mainkan|play|dengarkan|setel)(?: lagunya| lagu itu| itu)?$/);
     if(m){
       const query=m[1].replace(/^(?:lagu )/,'').trim();
       return action('Siap, aku cari lagu '+query+' di YouTube~',()=>{
