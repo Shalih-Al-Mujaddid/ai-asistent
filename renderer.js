@@ -55,9 +55,25 @@ async function play(text,pitch,rate,fp,my){
     await new Promise(done=>{source=ac.createBufferSource();source.buffer=audio;gain.gain.value=focusMode?.6:1;source.connect(gain);source.onended=done;source.start();});
   }catch(e){
     if(my!==ticket)return;
-    console.error('ElevenLabs TTS:',e);
-    $('mic').textContent='Suara ElevenLabs gagal · cek API key/Voice ID';
-    fakeTalk=false;
+    console.warn('Cloud TTS tidak tersedia, memakai suara sistem:',e);
+    // Fallback gratis melalui suara bawaan Windows/Web Speech API.
+    if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){
+      $('mic').textContent='TTS tidak tersedia · periksa suara sistem';
+      fakeTalk=false;
+      throw e;
+    }
+    await new Promise((resolve,reject)=>{
+      speechSynthesis.cancel();
+      const utterance=new SpeechSynthesisUtterance(text);
+      const voices=speechSynthesis.getVoices();
+      utterance.voice=voices.find(v=>/^id(-|_)/i.test(v.lang))||voices.find(v=>/indones/i.test(v.name))||null;
+      utterance.lang=utterance.voice?.lang||'id-ID';
+      utterance.rate=1;
+      utterance.pitch=1.08;
+      utterance.onend=resolve;
+      utterance.onerror=event=>reject(new Error('Suara sistem gagal: '+event.error));
+      if(my===ticket)speechSynthesis.speak(utterance);else resolve();
+    });
   }
 }
 function pop(){
@@ -144,7 +160,7 @@ const command=createHandler(r);
 async function handle(text,typed,fromTerminal=false){
   const t=text.trim();if(!t)return;
   const wake=/\b(?:o+i+|u+y+)\b/i.test(t),show=/^(muncul( lagi)?|sini)\W*$/i.test(t);
-  if(!typed&&!wake&&!show&&Date.now()>activeUntil)return;
+  // Tidak memakai wake word: setiap ucapan yang tertangkap mikrofon diproses sebagai percakapan.
   clearTimeout(retryT);lastTalk=Date.now();
   const sleepy=night()&&Date.now()>activeUntil;
   if(wake)pop();
@@ -171,10 +187,23 @@ async function listen(){
   micStream=stream;
   const mc=new AudioContext({sampleRate:16000}),p=mc.createScriptProcessor(2048,1,1);
   micContext=mc;micProcessor=p;micSource=mc.createMediaStreamSource(stream);
-  let pre=[],rec=null,quiet=0,loud=0,pending=false;
+  let pre=[],rec=null,quiet=0,loud=0,pending=false,interruptFrames=0;
   p.onaudioprocess=e=>{
-    if(muted||speaking||pending){rec=null;pre=[];return;}
-    const s=e.inputBuffer.getChannelData(0).slice(),on=Math.sqrt(s.reduce((a,v)=>a+v*v,0)/s.length)>.02;
+    if(pending){rec=null;pre=[];interruptFrames=0;return;}
+    const s=e.inputBuffer.getChannelData(0).slice();
+    const level=Math.sqrt(s.reduce((a,v)=>a+v*v,0)/s.length);
+    const on=level>.02;
+    // Barge-in: suara pengguna yang cukup kuat dan berkelanjutan menghentikan
+    // TTS, lalu potongan suara yang sama diteruskan ke transkripsi.
+    if(speaking){
+      pre=[...pre,s].slice(-4);
+      interruptFrames=level>.045?interruptFrames+1:Math.max(0,interruptFrames-1);
+      if(interruptFrames<6)return;
+      stopTalk();
+      rec=[...pre];quiet=0;loud=6;interruptFrames=0;
+      return;
+    }
+    interruptFrames=0;
     if(!rec){pre=[...pre,s].slice(-4);if(on){rec=[...pre];quiet=0;loud=1;}return;}
     rec.push(s);on?(loud++,quiet=0):quiet++;
     if(quiet<7&&rec.length<80)return;
@@ -185,7 +214,7 @@ async function listen(){
       .catch(console.error).finally(()=>pending=false);
   };
   micSource.connect(p);p.connect(mc.destination);micEnabled=true;
-  $('mic').textContent='Mikrofon aktif · ucapkan oi/uy';$('micToggle').textContent='Jeda Mic';
+  $('mic').textContent='Mikrofon aktif · selalu mendengarkan';
 }
 function stopListening(){
   micEnabled=false;
@@ -193,7 +222,7 @@ function stopListening(){
   micStream?.getTracks().forEach(t=>t.stop());
   micContext?.close().catch(()=>{});
   micStream=null;micContext=null;micProcessor=null;micSource=null;
-  $('mic').textContent='Mikrofon nonaktif';$('micToggle').textContent='Aktifkan Mic';
+  $('mic').textContent='Mikrofon nonaktif';
 }
 function wav(chunks){
   const n=chunks.reduce((a,c)=>a+c.length,0),v=new DataView(new ArrayBuffer(44+n*2));
@@ -283,13 +312,13 @@ $('readFile').onclick=async()=>{
   }finally{busy=false;}
 };
 
-$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Lanjut Mic':'Jeda Mic';};
-$('micToggle').onclick=async()=>{try{if(micEnabled){stopListening();}else{await ac.resume();await listen();}}catch(e){console.error(e);$('mic').textContent='Mikrofon gagal: '+e.message;}};
+
+
 $('hide').onclick=hide;$('close').onclick=()=>call('quit');
 window.rey.on(m=>m==='hide'?hide():appear());
 setInterval(()=>{
   const left=Math.max(0,activeUntil-Date.now()),fmt=ms=>`${ms/60000|0}:${String(ms/1000%60|0).padStart(2,'0')}`;
-  $('mic').textContent=muted?'Muted':silent?'Silent':left?`Aktif ${fmt(left)}`:'Standby "oi/uy"';
+  $('mic').textContent=micEnabled?'Mikrofon aktif · selalu mendengarkan': 'Menyiapkan mikrofon...';
   $('voice').textContent='Suara Kanade';$('eye').textContent=eyeOn?'Mata buka':'Mata tutup';
   $('timer').textContent=timers.length?'Timer '+fmt(Math.min(...timers.map(t=>t.end))-Date.now()):'';
 },500);
@@ -313,4 +342,9 @@ window.rey.onTerminalCommand(async({id,text})=>{
   try{const result=await handle(text,true,true);window.rey.terminalResult({id,result:result||'Perintah diteruskan ke pengendali.'});}
   catch(e){window.rey.terminalResult({id,error:e.message});}
 });
-$('mic').textContent='Mikrofon belum diaktifkan';
+// Mikrofon otomatis dan terus aktif selama aplikasi berjalan.
+$('mic').textContent='Mengaktifkan mikrofon...';
+ac.resume().then(()=>listen()).catch(e=>{
+  console.warn('Auto-start microphone:',e);
+  $('mic').textContent='Izin/perangkat mikrofon bermasalah · periksa pengaturan Windows';
+});
