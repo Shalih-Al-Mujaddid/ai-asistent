@@ -1,0 +1,103 @@
+# ZEN Desktop AI — Live2D Asset Pipeline
+
+Status: planning artifact only. No Live2D model, PSD, rig, or renderer has been created by this document.
+
+## Product constraints
+
+- Target: Windows 10 desktop app, Electron.
+- Character: preserve the user's supplied anime reference: long black hair with blue/red accents, white outfit, dark trousers, sandals.
+- Do not redesign the character, recolor the outfit, or substitute a futuristic costume.
+- The same Live2D model must be usable in the main application window and a separate transparent, always-on-top desktop companion window.
+- Preserve existing user data and the current desktop app while the 2D renderer is developed behind a feature boundary.
+
+## Current repository facts (checked 2026-12-25)
+
+- `package.json` identifies an Electron 33.2.1 app with Node >=20.
+- Runtime dependencies include Three.js 0.170.0 and `@pixiv/three-vrm` 3.3.0.
+- `index.html` and `renderer.js` currently load a Three.js/VRM renderer.
+- No `docs/REY_2D_LIVE2D_FOUNDATION.md` file was present on the default branch at inspection.
+- No PSD, Cubism project, or exported Live2D model was verified in the repository.
+- Therefore the 2D character and Live2D rig are NOT implemented yet.
+
+## Stage 0 — source artwork and layer preparation
+
+Required source: the highest-resolution original character image supplied by the user. It must be available in the current project workspace before cutting layers. Do not redraw missing body parts by guessing.
+
+Create a layered working file (PSD or compatible layered format) with at least these groups:
+
+1. Head: face base, ears, neck, face shadow.
+2. Eyes: left/right whites, irises, pupils, highlights, upper/lower lids, brows.
+3. Mouth: closed, open, smile/frown shapes (separate layers suitable for mouth forms).
+4. Hair: back hair, side locks, front bangs, separate blue/red accent strands, top/crown, loose strands.
+5. Body: torso/skin, white outfit front/back, collar, sleeves, garment details.
+6. Arms: upper/lower arms and hands separated at joints.
+7. Legs: dark trousers with upper/lower sections and feet.
+8. Sandals: left/right footwear and visible straps.
+9. Optional accessories only if they exist in the supplied reference.
+
+Layer requirements:
+- Keep the reference proportions, colors, clothing, and silhouette.
+- Separate parts that need independent deformation.
+- Paint hidden overlap regions behind joints (neck under head, hair behind face, shoulders under sleeves, elbows, hips, knees, ankles).
+- Keep clean transparent edges; no background baked into character layers.
+- Name layers consistently in English or Indonesian; do not flatten the final rig source.
+- Keep an untouched copy of the original reference.
+
+## Stage 1 — Cubism rig
+
+Use Live2D Cubism Editor to create the model from the prepared layered source. Suggested parameter families:
+- Head: ParamAngleX/Y/Z.
+- Body: ParamBodyAngleX/Y/Z.
+- Eyes: ParamEyeLOpen, ParamEyeROpen, ParamEyeBallX/Y.
+- Brows: left/right brow form and angle.
+- Mouth: ParamMouthOpenY and ParamMouthForm.
+- Hair: physics-driven sway parameters for back/front locks and accent strands.
+- Arms/hands: pose parameters only where the artwork supports clean joint separation.
+- Breath: ParamBreath.
+
+Create motions/expressions: idle, blink, listening, thinking, speaking, happy, sad, surprised, confused, and a gentle movement/step transition. Avoid implying full-body walking until the source art has sufficient separated limbs and a tested motion.
+
+Export the Cubism model package with its model3 JSON, moc3, physics, motions, expressions, textures, and required runtime Core. Do not commit proprietary SDK/Core binaries unless their license permits redistribution.
+
+## Stage 2 — Electron integration architecture
+
+Keep the existing VRM renderer intact while the Live2D renderer is developed separately.
+
+Proposed structure:
+- `src/character/CharacterController.js`: state-to-expression/motion mapping.
+- `src/character/live2d/Live2DRenderer.js`: Cubism Web renderer adapter.
+- `src/character/live2d/model/`: user-provided exported model files (ignored by Git until licensing and size are checked).
+- `src/windows/main-window.js`: main app window lifecycle.
+- `src/windows/companion-window.js`: transparent, frameless, always-on-top companion window.
+- A narrow IPC API exposes character state and approved desktop actions; renderer must not receive unrestricted Node access.
+
+Both windows load the same model asset and share a single character-state contract. Window position and visibility are persisted separately from conversation memory. Free movement is constrained to the visible desktop work area and supports drag repositioning plus optional bounded autonomous wandering.
+
+## Stage 3 — AI and voice state contract
+
+AI responses should produce structured state hints, not arbitrary executable code:
+- listening -> listening motion
+- model is preparing response -> thinking motion
+- audio playback -> speaking motion + mouth amplitude
+- interruption -> stop current audio and return to listening
+- emotion -> allowlisted expression name
+
+Use the existing AI provider adapter where possible; do not couple the Live2D renderer to Groq/OpenAI APIs. Audio capture, speech recognition, TTS, and barge-in are separate services. Microphone activation must respect Windows permission and a visible, understandable privacy indicator; do not attempt to bypass OS permission prompts.
+
+## Stage 4 — safe desktop control
+
+Expose an allowlisted capability registry. Read-only actions can run directly; consequential actions (file deletion, sending messages, installing software, changing system settings) require explicit confirmation. Log actions without storing secrets. Never execute model-generated shell text directly.
+
+## Acceptance gates
+
+1. Source artwork and layered file visually match the user's reference.
+2. Cubism model opens in the Editor with no missing textures or broken joints.
+3. Model renders in a standalone Electron test view before replacing any existing renderer.
+4. Idle, blink, mouth, listening, thinking, and expression controls are verified.
+5. Main and companion windows can render the same model independently.
+6. Dragging and bounded movement do not move the character off-screen.
+7. Existing user data, VRM assets, AI settings, and app startup remain untouched until a tested migration is approved.
+
+## Immediate next action
+
+Obtain the original character image in the current project workspace, then prepare the layer inventory against the actual pixels. PSD/CLIP with existing separated layers is preferred. If only a flattened image exists, layer separation and reconstruction must be reviewed before rigging; do not claim the artwork is rig-ready.
