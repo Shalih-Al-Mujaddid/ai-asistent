@@ -10,7 +10,7 @@ Status: planning artifact only. No Live2D model, PSD, rig, or renderer has been 
 - The same Live2D model must be usable in the main application window and a separate transparent, always-on-top desktop companion window.
 - Preserve existing user data and the current desktop app while the 2D renderer is developed behind a feature boundary.
 
-## Current repository facts (checked 2026-12-25)
+## Current repository facts (checked 2026-12-26)
 
 - `package.json` identifies an Electron 33.2.1 app with Node >=20.
 - Runtime dependencies include Three.js 0.170.0 and `@pixiv/three-vrm` 3.3.0.
@@ -18,6 +18,15 @@ Status: planning artifact only. No Live2D model, PSD, rig, or renderer has been 
 - No `docs/REY_2D_LIVE2D_FOUNDATION.md` file was present on the default branch at inspection.
 - No PSD, Cubism project, or exported Live2D model was verified in the repository.
 - Therefore the 2D character and Live2D rig are NOT implemented yet.
+
+
+## SDK selection check (2026-12-26)
+
+- Live2D's official download page lists **Cubism 5 SDK for Web R6**, update history dated **2026-12-24**.
+- Use the official stable Web SDK package as the implementation target, not the expired Cubism 5.4 alpha announcement.
+- Download requires reviewing and accepting Live2D's current Proprietary Software and Open Software license agreements. Confirm the applicable individual/enterprise terms before redistributing an app or model.
+- The SDK package includes Cubism Core; do not fetch an unofficial Core binary or commit it to this repository without checking the license terms.
+- Official references: https://www.live2d.com/en/sdk/download/web/ and https://docs.live2d.com/en/cubism-sdk-manual/top/.
 
 ## Stage 0 — source artwork and layer preparation
 
