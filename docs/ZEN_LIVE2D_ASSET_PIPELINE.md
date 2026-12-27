@@ -110,3 +110,28 @@ Expose an allowlisted capability registry. Read-only actions can run directly; c
 ## Immediate next action
 
 Obtain the original character image in the current project workspace, then prepare the layer inventory against the actual pixels. PSD/CLIP with existing separated layers is preferred. If only a flattened image exists, layer separation and reconstruction must be reviewed before rigging; do not claim the artwork is rig-ready.
+
+
+## Re-audit — 2026-12-27
+
+This audit was performed against the current branch files and the available conversation/Library image search.
+
+### Verified repository state
+
+- `package.json` still declares Electron 33.2.1, Node >=20, Three.js 0.170.0, and `@pixiv/three-vrm` 3.3.0.
+- `index.html` still contains the existing control bar and text input.
+- `renderer.js` still imports Three.js/VRM and initializes the existing VRM renderer. No Live2D SDK/runtime import or model loader was found in the inspected renderer.
+- This branch contains this planning document, but the inspected paths do not establish that any Live2D implementation exists.
+- The Library image search returned unrelated artwork (katana/suit portraits, silver-haired portraits, and unrelated graphics). None can be safely treated as the requested character reference. No source artwork was modified or repurposed.
+
+### Architecture clarification
+
+The main window and desktop companion should load the same exported Live2D model package independently in their own renderer contexts. They should synchronize through a narrow IPC state channel (motion/expression/audio state), not attempt to share one WebGL model instance across separate Electron windows. This avoids coupling renderer lifecycles and lets either window recover independently.
+
+### Current blocker
+
+No verified source image matching the specified black long hair with blue/red accents, white outfit, dark trousers, and sandals was found in the available files. No PSD/CLIP layer source or Cubism project/model was found in the inspected repository paths. Rigging cannot responsibly start until the actual source image is available.
+
+### Next executable step
+
+Place the original character image (preferably the layered PSD/CLIP source) in the project workspace. Then prepare and review the layer map against that exact artwork before editing or rigging. Keep the existing VRM renderer and user data untouched until the Live2D test view passes its acceptance gates.
