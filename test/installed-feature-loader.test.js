@@ -1,0 +1,128 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { createCapabilityRegistry } = require('../capability-registry');
+const { createInstalledFeatureLoader } = require('../installed-feature-loader');
+
+function fixture(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rey-feature-loader-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const registry = createCapabilityRegistry();
+  const calls = [];
+  registry.register({
+    id: 'open_test_url',
+    name: 'Buka URL',
+    parameters: {
+      type: 'object',
+      properties: { url: { type: 'string', minLength: 8, maxLength: 200 } },
+      required: ['url'],
+      additionalProperties: false
+    }
+  }, args => { calls.push(args); return { opened: args.url }; });
+  registry.register({
+    id: 'sensitive_test_action',
+    name: 'Aksi sensitif',
+    requiresConfirmation: true,
+    parameters: { type: 'object', properties: {}, additionalProperties: false }
+  }, () => { calls.push('sensitive'); return 'done'; });
+  return { root, registry, calls, loader: createInstalledFeatureLoader({ registry, featuresDir: root }) };
+}
+
+test('loads declarative features that call only registered capabilities', async t => {
+  const f = fixture(t);
+  fs.writeFileSync(path.join(f.root, 'open_site.json'), JSON.stringify({
+    version: 1,
+    id: 'custom_open_site',
+    name: 'Buka situs pilihan',
+    description: 'Membuka URL yang diberikan pengguna.',
+    parameters: {
+      type: 'object',
+      properties: { destination: { type: 'string', minLength: 8, maxLength: 200 } },
+      required: ['destination'],
+      additionalProperties: false
+    },
+    steps: [{ capability: 'open_test_url', arguments: { url: { $input: 'destination' } } }]
+  }));
+  fs.writeFileSync(path.join(f.root, 'ignored.js'), 'process.exit(1);');
+
+  const result = f.loader.reload();
+  assert.equal(result.status, 'activated');
+  assert.equal(result.count, 1);
+  assert.equal(f.registry.has('custom_open_site'), true);
+  const output = await f.registry.execute('custom_open_site', { destination: 'https://example.com' });
+  assert.equal(output.completedSteps, 1);
+  assert.deepEqual(f.calls, [{ url: 'https://example.com' }]);
+  assert.equal(f.registry.has('ignored'), false);
+});
+
+test('propagates confirmation to sensitive steps in a dynamic feature', async t => {
+  const f = fixture(t);
+  fs.writeFileSync(path.join(f.root, 'sensitive.json'), JSON.stringify({
+    version: 1,
+    id: 'custom_sensitive',
+    name: 'Jalankan tindakan sensitif',
+    description: 'Menjalankan satu tindakan yang membutuhkan izin.',
+    steps: [{ capability: 'sensitive_test_action', arguments: {} }]
+  }));
+  f.loader.reload();
+  const definition = f.registry.get('custom_sensitive');
+  assert.equal(definition.requiresConfirmation, true);
+  await assert.rejects(f.registry.execute('custom_sensitive', {}), error => error.code === 'CONFIRMATION_REQUIRED');
+  assert.deepEqual(f.calls, []);
+  await f.registry.execute('custom_sensitive', {}, { confirmed: true });
+  assert.deepEqual(f.calls, ['sensitive']);
+});
+
+test('keeps the previous active set when a new manifest is invalid', t => {
+  const f = fixture(t);
+  fs.writeFileSync(path.join(f.root, 'first.json'), JSON.stringify({
+    version: 1,
+    id: 'custom_first',
+    name: 'Fitur pertama',
+    description: 'Fitur valid.',
+    steps: [{ capability: 'open_test_url', arguments: { url: 'https://example.com' } }]
+  }));
+  f.loader.reload();
+  assert.equal(f.registry.has('custom_first'), true);
+  fs.writeFileSync(path.join(f.root, 'broken.json'), JSON.stringify({
+    version: 1,
+    id: 'custom_broken',
+    name: 'Fitur rusak',
+    description: 'Mengacu ke kemampuan yang tidak ada.',
+    steps: [{ capability: 'not_registered', arguments: {} }]
+  }));
+  assert.throws(() => f.loader.reload(), /tidak ditemukan/);
+  assert.equal(f.registry.has('custom_first'), true);
+  assert.equal(f.registry.has('custom_broken'), false);
+});
+
+test('rejects feature IDs, file names, and input mappings that do not match trusted schemas', t => {
+  const f = fixture(t);
+  fs.writeFileSync(path.join(f.root, 'mismatch.json'), JSON.stringify({
+    version: 1,
+    id: 'custom_other',
+    name: 'ID tidak cocok',
+    description: 'Nama file tidak sama dengan ID.',
+    steps: [{ capability: 'open_test_url', arguments: { url: 'https://example.com' } }]
+  }));
+  assert.throws(() => f.loader.reload(), /Nama file harus cocok/);
+  fs.rmSync(path.join(f.root, 'mismatch.json'));
+  fs.writeFileSync(path.join(f.root, 'bad_input.json'), JSON.stringify({
+    version: 1,
+    id: 'custom_bad_input',
+    name: 'Input salah tipe',
+    description: 'Input integer dipakai sebagai string.',
+    parameters: {
+      type: 'object',
+      properties: { count: { type: 'integer', minimum: 1 } },
+      required: ['count'],
+      additionalProperties: false
+    },
+    steps: [{ capability: 'open_test_url', arguments: { url: { $input: 'count' } } }]
+  }));
+  assert.throws(() => f.loader.reload(), /Tipe input fitur tidak cocok/);
+});
