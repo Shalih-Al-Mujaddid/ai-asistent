@@ -10,6 +10,12 @@ const proposalId = {
   required: ['id'],
   additionalProperties: false
 };
+const featureId = {
+  type: 'object',
+  properties: { featureId: { type: 'string', minLength: 9, maxLength: 63, pattern: '^custom_[a-z0-9_]{2,56}$' } },
+  required: ['featureId'],
+  additionalProperties: false
+};
 const transactionId = {
   type: 'object',
   properties: { transactionId: { type: 'string', minLength: 36, maxLength: 36, pattern: '^[0-9a-f-]{36}$' } },
@@ -43,6 +49,7 @@ function registerSelfDevelopmentCapabilities(registry, agent, installerOptions =
   const runner = createSelfDevelopmentRunner({ agent });
   const installer = createSafeInstaller({ agent, ...installerOptions });
   const backgroundWorkspace = installerOptions.backgroundWorkspace;
+  const featureLoader = installerOptions.featureLoader;
 
   registry.register({
     id: 'draft_feature_proposal',
@@ -106,10 +113,43 @@ function registerSelfDevelopmentCapabilities(registry, agent, installerOptions =
   registry.register({
     id: 'install_feature_proposal',
     name: 'Pasang proposal fitur Rey',
-    description: 'Memasang proposal ke direktori fitur terisolasi setelah persetujuan pengguna. Hanya path features/ dan ekstensi yang diizinkan; membuat backup. Fitur belum otomatis diaktifkan.',
+    description: 'Memasang proposal ke direktori fitur terisolasi setelah persetujuan pengguna. Hanya file features/ dan ekstensi yang diizinkan; membuat backup. Fitur belum aktif sampai diaktifkan secara terpisah.',
     parameters: proposalId,
     requiresConfirmation: true
   }, ({ id }) => installer.installProposal(id));
+
+  if (featureLoader) {
+    registry.register({
+      id: 'list_installed_features',
+      name: 'Daftar fitur terpasang Rey',
+      description: 'Melihat fitur deklaratif yang terpasang dan apakah fitur tersebut sedang aktif.',
+      parameters: noArgs
+    }, () => featureLoader.listInstalled());
+
+    registry.register({
+      id: 'activate_installed_feature',
+      name: 'Aktifkan fitur terpasang Rey',
+      description: 'Mengaktifkan satu fitur JSON deklaratif. Fitur hanya dapat memanggil kemampuan dasar yang sudah diizinkan; tidak menjalankan kode JavaScript baru.',
+      parameters: featureId,
+      requiresConfirmation: true
+    }, ({ featureId: id }) => featureLoader.activate(id));
+
+    registry.register({
+      id: 'deactivate_installed_feature',
+      name: 'Nonaktifkan fitur Rey',
+      description: 'Menonaktifkan satu fitur deklaratif tanpa menghapus file atau backup.',
+      parameters: featureId,
+      requiresConfirmation: true
+    }, ({ featureId: id }) => featureLoader.deactivate(id));
+
+    registry.register({
+      id: 'reload_installed_features',
+      name: 'Muat ulang fitur Rey',
+      description: 'Memuat ulang fitur deklaratif yang sudah aktif setelah perubahan file terpasang.',
+      parameters: noArgs,
+      requiresConfirmation: true
+    }, () => featureLoader.reload());
+  }
 
   registry.register({
     id: 'rollback_feature_install',
@@ -117,7 +157,11 @@ function registerSelfDevelopmentCapabilities(registry, agent, installerOptions =
     description: 'Mengembalikan file dari backup transaksi pemasangan. Hanya berjalan setelah persetujuan pengguna dan menolak file yang telah berubah sejak pemasangan.',
     parameters: transactionId,
     requiresConfirmation: true
-  }, ({ transactionId: id }) => installer.rollback(id));
+  }, ({ transactionId: id }) => {
+    const result = installer.rollback(id);
+    if (featureLoader) result.featureReload = featureLoader.reload();
+    return result;
+  });
 
   registry.register({
     id: 'discard_feature_proposal',
