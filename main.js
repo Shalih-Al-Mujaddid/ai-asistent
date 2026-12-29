@@ -102,7 +102,7 @@ app.whenReady().then(()=>{
   memory.init(path.join(app.getPath('userData'),'memory.json'));
   const developmentWorkspace=path.join(app.getPath('userData'),'development-workspace');
   const selfDevelopmentAgent=createSelfDevelopmentAgent({workspaceDir:developmentWorkspace});
-  const backgroundWorkspace=createBackgroundWorkspace({agent:selfDevelopmentAgent,maxQueuedJobs:20,timeoutMs:10000});
+  const backgroundWorkspace=createBackgroundWorkspace({agent:selfDevelopmentAgent,maxQueuedJobs:20,timeoutMs:10000,storePath:path.join(developmentWorkspace,'background-jobs.json')});
   registerSelfDevelopmentCapabilities(capabilities,selfDevelopmentAgent,{
     backgroundWorkspace,
     installRoot:path.join(app.getPath('userData'),'installed-features'),
