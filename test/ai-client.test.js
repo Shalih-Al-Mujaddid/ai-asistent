@@ -180,7 +180,7 @@ test('limits oversized capability results before returning them to Groq',async()
 
 
 test('routes a feature-building request through Groq, stages it and runs safe syntax checks',async t=>{
-  const dir=makeEnv('GROQ_API_KEY=test-key\\nAI_PROVIDER=groq\\n');
+  const dir=makeEnv('GROQ_API_KEY=test-key\nAI_PROVIDER=groq\n');
   const workspace=fs.mkdtempSync(path.join(os.tmpdir(),'rey-ai-self-dev-'));
   t.after(()=>{fs.rmSync(dir,{recursive:true,force:true});fs.rmSync(workspace,{recursive:true,force:true});});
   const originalFetch=global.fetch;
@@ -199,7 +199,7 @@ test('routes a feature-building request through Groq, stages it and runs safe sy
       return mockResponse({choices:[{message:{role:'assistant',content:null,tool_calls:[{
         id:'call-draft-proposal',type:'function',function:{name:'draft_feature_proposal',arguments:JSON.stringify({
           summary:'Add a simple calculator capability',
-          files:[{path:'features/calculator.js',content:'module.exports = (a, b) => a + b;\\n'}]
+          files:[{path:'features/calculator.js',content:'module.exports = (a, b) => a + b;\n'}]
         })}
       }]}}]});
     }
@@ -225,7 +225,7 @@ test('routes a feature-building request through Groq, stages it and runs safe sy
     const proposals=agent.listProposals();
     assert.equal(proposals.length,1);
     assert.equal(proposals[0].status,'awaiting_review');
-    assert.equal(fs.readFileSync(path.join(workspace,'proposals',proposals[0].id,'features','calculator.js'),'utf8'),'module.exports = (a, b) => a + b;\\n');
+    assert.equal(fs.readFileSync(path.join(workspace,'proposals',proposals[0].id,'features','calculator.js'),'utf8'),'module.exports = (a, b) => a + b;\n');
   }finally{
     global.fetch=originalFetch;
   }
