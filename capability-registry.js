@@ -65,6 +65,41 @@ function createCapabilityRegistry() {
     }
   }
 
+  function validateSchema(schema, location = 'schema', depth = 0) {
+    if (!schema || typeof schema !== 'object' || Array.isArray(schema) || depth > 8) throw new TypeError('Schema tidak valid: ' + location);
+    const allowed = new Set(['type', 'properties', 'required', 'additionalProperties', 'items', 'minItems', 'maxItems', 'minLength', 'maxLength', 'enum', 'pattern', 'minimum', 'maximum']);
+    if (Object.keys(schema).some(key => !allowed.has(key))) throw new TypeError('Properti schema tidak didukung: ' + location);
+    if (!['object', 'string', 'number', 'integer', 'boolean', 'array'].includes(schema.type)) throw new TypeError('Tipe schema tidak didukung: ' + location);
+    if (schema.type === 'object') {
+      if (!schema.properties || typeof schema.properties !== 'object' || Array.isArray(schema.properties)) throw new TypeError('Schema object harus memiliki properties: ' + location);
+      if (schema.additionalProperties !== undefined && typeof schema.additionalProperties !== 'boolean') throw new TypeError('additionalProperties harus boolean: ' + location);
+      if (schema.required !== undefined && (!Array.isArray(schema.required) || schema.required.some(key => typeof key !== 'string' || !Object.hasOwn(schema.properties, key)))) {
+        throw new TypeError('Daftar required tidak valid: ' + location);
+      }
+      for (const [key, child] of Object.entries(schema.properties)) validateSchema(child, location + '.' + key, depth + 1);
+    }
+    if (schema.type === 'array') {
+      if (!schema.items) throw new TypeError('Schema array harus memiliki items: ' + location);
+      if (schema.minItems !== undefined && (!Number.isInteger(schema.minItems) || schema.minItems < 0)) throw new TypeError('minItems tidak valid: ' + location);
+      if (schema.maxItems !== undefined && (!Number.isInteger(schema.maxItems) || schema.maxItems < 0)) throw new TypeError('maxItems tidak valid: ' + location);
+      if (schema.minItems !== undefined && schema.maxItems !== undefined && schema.minItems > schema.maxItems) throw new TypeError('Batas item schema terbalik: ' + location);
+      validateSchema(schema.items, location + '[]', depth + 1);
+    }
+    for (const key of ['minLength', 'maxLength']) {
+      if (schema[key] !== undefined && (!Number.isInteger(schema[key]) || schema[key] < 0)) throw new TypeError(key + ' tidak valid: ' + location);
+    }
+    if (schema.minLength !== undefined && schema.maxLength !== undefined && schema.minLength > schema.maxLength) throw new TypeError('Batas panjang schema terbalik: ' + location);
+    for (const key of ['minimum', 'maximum']) {
+      if (schema[key] !== undefined && (typeof schema[key] !== 'number' || !Number.isFinite(schema[key]))) throw new TypeError(key + ' tidak valid: ' + location);
+    }
+    if (schema.minimum !== undefined && schema.maximum !== undefined && schema.minimum > schema.maximum) throw new TypeError('Batas angka schema terbalik: ' + location);
+    if (schema.enum !== undefined && (!Array.isArray(schema.enum) || schema.enum.length > 100)) throw new TypeError('enum tidak valid: ' + location);
+    if (schema.pattern !== undefined) {
+      if (typeof schema.pattern !== 'string' || schema.pattern.length > 200) throw new TypeError('pattern tidak valid: ' + location);
+      try { new RegExp(schema.pattern); } catch { throw new TypeError('pattern tidak valid: ' + location); }
+    }
+  }
+
   function register(definition, handler, dynamic = false) {
     if (!definition || typeof definition.id !== 'string' || !/^[a-z][a-z0-9_]{1,63}$/.test(definition.id)) {
       throw new TypeError('ID kemampuan tidak valid');
@@ -72,9 +107,8 @@ function createCapabilityRegistry() {
     if (entries.has(definition.id)) throw new Error('Kemampuan sudah terdaftar: ' + definition.id);
     if (typeof handler !== 'function') throw new TypeError('Handler kemampuan harus berupa fungsi');
     const parameters = definition.parameters || { type: 'object', properties: {}, additionalProperties: false };
-    if (parameters.type !== 'object' || !parameters.properties || typeof parameters.properties !== 'object' || Array.isArray(parameters.properties)) {
-      throw new TypeError('Parameter kemampuan harus berupa object schema');
-    }
+    validateSchema(parameters, 'parameters');
+    if (parameters.type !== 'object') throw new TypeError('Parameter kemampuan harus berupa object schema');
     const safe = {
       id: definition.id,
       name: String(definition.name || definition.id).slice(0, 80),
