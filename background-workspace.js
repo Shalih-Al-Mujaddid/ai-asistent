@@ -19,8 +19,9 @@ function createBackgroundWorkspace({ agent, maxQueuedJobs = 20, timeoutMs = 1000
 
   function startWorker() {
     if (closed || child) return;
-    child = fork(workerPath, [], { stdio: ['ignore', 'ignore', 'ignore', 'ipc'], windowsHide: true });
-    child.on('message', message => {
+    const instance = fork(workerPath, [], { stdio: ['ignore', 'ignore', 'ignore', 'ipc'], windowsHide: true });
+    child = instance;
+    instance.on('message', message => {
       if (!active || !message || message.jobId !== active.id) return;
       clearTimeout(active.timer);
       const job = jobs.get(active.id);
@@ -32,8 +33,8 @@ function createBackgroundWorkspace({ agent, maxQueuedJobs = 20, timeoutMs = 1000
       active = null;
       pump();
     });
-    child.on('exit', (code, signal) => {
-      const exited = child;
+    instance.on('exit', (code, signal) => {
+      if (child !== instance) return;
       child = null;
       if (active) {
         clearTimeout(active.timer);
@@ -45,7 +46,7 @@ function createBackgroundWorkspace({ agent, maxQueuedJobs = 20, timeoutMs = 1000
         restartTimer = setTimeout(() => { restartTimer = null; startWorker(); pump(); }, 100);
       }
     });
-    child.on('error', error => {
+    instance.on('error', error => {
       if (active) {
         clearTimeout(active.timer);
         const job = jobs.get(active.id);
