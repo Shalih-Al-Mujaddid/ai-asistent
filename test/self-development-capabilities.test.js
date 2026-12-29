@@ -40,7 +40,7 @@ test('allows reading and listing proposals but requires confirmation to discard'
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
   const registry=createCapabilityRegistry();
   const agent=createSelfDevelopmentAgent({workspaceDir:root});
-  registerSelfDevelopmentCapabilities(registry,agent);
+  registerCapabilities(registry,agent,root);
   const proposal=await registry.execute('draft_feature_proposal',{
     summary:'A proposal',
     files:[{path:'feature.js',content:'const safe = true;\n'}]
@@ -58,7 +58,7 @@ test('rejects invalid proposal payloads before writing files',async t=>{
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
   const registry=createCapabilityRegistry();
   const agent=createSelfDevelopmentAgent({workspaceDir:root});
-  registerSelfDevelopmentCapabilities(registry,agent);
+  registerCapabilities(registry,agent,root);
   await assert.rejects(registry.execute('draft_feature_proposal',{summary:'Bad',files:[{path:'../escape.js',content:'x'}]}));
   await assert.rejects(registry.execute('draft_feature_proposal',{summary:'Bad',files:[{path:'a.js',content:'x',extra:true}]}),/tidak dikenal/);
   assert.deepEqual(agent.listProposals(),[]);
@@ -70,7 +70,7 @@ test('checks proposal JavaScript and JSON syntax without executing or installing
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
   const registry=createCapabilityRegistry();
   const agent=createSelfDevelopmentAgent({workspaceDir:root});
-  registerSelfDevelopmentCapabilities(registry,agent);
+  registerCapabilities(registry,agent,root);
   const proposal=await registry.execute('draft_feature_proposal',{
     summary:'A syntax-checkable proposal',
     files:[
@@ -93,7 +93,7 @@ test('reports invalid JavaScript and JSON proposal files without running them',a
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
   const registry=createCapabilityRegistry();
   const agent=createSelfDevelopmentAgent({workspaceDir:root});
-  registerSelfDevelopmentCapabilities(registry,agent);
+  registerCapabilities(registry,agent,root);
   const proposal=await registry.execute('draft_feature_proposal',{
     summary:'An invalid proposal',
     files:[
