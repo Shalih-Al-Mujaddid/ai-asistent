@@ -95,7 +95,7 @@ api.capabilitiesGet=id=>capabilities.get(id);
 api.capabilitiesExecute=({id,args,confirmed}={})=>capabilities.execute(id,args,{confirmed:confirmed===true});
 app.whenReady().then(()=>{
   memory.init(path.join(app.getPath('userData'),'memory.json'));
-  ai.init(__dirname,memory,watcher,media);
+  ai.init(__dirname,memory,watcher,media,capabilities);
   const a=screen.getPrimaryDisplay().workArea;
   win=new BrowserWindow({...a,transparent:true,frame:false,alwaysOnTop:true,skipTaskbar:true,resizable:false,hasShadow:false,backgroundColor:'#00000000',
     webPreferences:{preload:path.join(__dirname,'preload.js'),backgroundThrottling:true}});
