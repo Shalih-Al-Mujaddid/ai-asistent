@@ -1,6 +1,22 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
 const ai=require('../ai-client');
+
+function makeEnv(values){
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'rey-ai-test-'));
+  fs.writeFileSync(path.join(dir,'.env'),values);
+  return dir;
+}
+function mockResponse(body){
+  return {ok:true,status:200,text:async()=>JSON.stringify(body)};
+}
+function makeMemory(){
+  const memory={items:[],load:()=>({history:[],facts:[],documents:[]}),add:(user,reply)=>memory.items.push({user,reply}),addDocument:()=>{}};
+  return memory;
+}
 
 test('exports the document summarization workflow',()=>{
   assert.equal(typeof ai.summarizeDocument,'function');
@@ -8,4 +24,98 @@ test('exports the document summarization workflow',()=>{
 
 test('rejects an invalid document before calling the AI service',async()=>{
   await assert.rejects(ai.summarizeDocument(null),/Dokumen tidak valid/);
+});
+
+test('uses Groq as the configured primary conversation model',async()=>{
+  const dir=makeEnv('GROQ_API_KEY=test-key\nAI_PROVIDER=groq\nGROQ_MODEL=openai/gpt-oss-20b\n');
+  const originalFetch=global.fetch;
+  let request;
+  global.fetch=async(url,options)=>{
+    request={url:String(url),options};
+    return mockResponse({choices:[{message:{role:'assistant',content:'[happy] Halo, oi!'}}]});
+  };
+  const memory=makeMemory();
+  try{
+    ai.init(dir,memory,null,null,{list:()=>[]});
+    const result=await ai.ask({text:'oi'});
+    assert.equal(request.url,'https://api.groq.com/openai/v1/chat/completions');
+    assert.equal(request.options.headers.Authorization,'Bearer test-key');
+    assert.equal(JSON.parse(request.options.body).model,'openai/gpt-oss-20b');
+    assert.equal(result.text,'Halo, oi!');
+    assert.equal(result.emotion,'happy');
+    assert.equal(memory.items[0].user,'oi');
+  }finally{
+    global.fetch=originalFetch;
+    fs.rmSync(dir,{recursive:true,force:true});
+  }
+});
+
+test('lets Groq call only registered local capabilities and returns the tool result to the model',async()=>{
+  const dir=makeEnv('GROQ_API_KEY=test-key\nAI_PROVIDER=groq\n');
+  const originalFetch=global.fetch;
+  let requests=0,executions=0;
+  global.fetch=async(url,options)=>{
+    requests++;
+    const body=JSON.parse(options.body);
+    if(requests===1){
+      assert.ok(body.tools.some(tool=>tool.function.name==='open_app'));
+      return mockResponse({choices:[{message:{role:'assistant',content:null,tool_calls:[{
+        id:'call-open-app',type:'function',function:{name:'open_app',arguments:'{"app":"notepad"}'}
+      }]}}]});
+    }
+    const messages=body.messages;
+    assert.ok(messages.some(message=>message.role==='tool'&&message.tool_call_id==='call-open-app'));
+    return mockResponse({choices:[{message:{role:'assistant',content:'[happy] Notepad sudah kubuka.'}}]});
+  };
+  const registry={
+    list:()=>[{id:'open_app',name:'Buka aplikasi',description:'Buka aplikasi aman',parameters:{type:'object',properties:{app:{type:'string',enum:['notepad']}},required:['app'],additionalProperties:false}}],
+    has:id=>id==='open_app',
+    get:()=>null,
+    execute:async(id,args)=>{assert.equal(id,'open_app');assert.equal(args.app,'notepad');executions++;return 'started';}
+  };
+  try{
+    ai.init(dir,makeMemory(),null,null,registry);
+    const result=await ai.ask({text:'tolong buka notepad'});
+    assert.equal(executions,1);
+    assert.equal(requests,2);
+    assert.match(result.text,/Notepad sudah kubuka/);
+  }finally{
+    global.fetch=originalFetch;
+    fs.rmSync(dir,{recursive:true,force:true});
+  }
+});
+
+test('requires spoken confirmation before a sensitive capability runs',async()=>{
+  const dir=makeEnv('GROQ_API_KEY=test-key\nAI_PROVIDER=groq\n');
+  const originalFetch=global.fetch;
+  let requests=0,confirmed=false;
+  global.fetch=async()=>{
+    requests++;
+    return mockResponse({choices:[{message:{role:'assistant',content:null,tool_calls:[{
+      id:'call-sensitive',type:'function',function:{name:'sensitive_action',arguments:'{}'}
+    }]}}]});
+  };
+  const registry={
+    list:()=>[{id:'sensitive_action',name:'aksi sensitif',description:'aksi yang perlu izin',parameters:{type:'object',properties:{},additionalProperties:false}}],
+    has:id=>id==='sensitive_action',
+    get:()=>({name:'aksi sensitif'}),
+    execute:async(id,args,options={})=>{
+      if(options.confirmed!==true){const error=new Error('perlu persetujuan');error.code='CONFIRMATION_REQUIRED';throw error;}
+      confirmed=true;return true;
+    }
+  };
+  const memory=makeMemory();
+  try{
+    ai.init(dir,memory,null,null,registry);
+    const ask=await ai.ask({text:'jalankan aksi sensitif'});
+    assert.match(ask.text,/ucapkan "ya"/);
+    assert.equal(confirmed,false);
+    const yes=await ai.ask({text:'ya'});
+    assert.match(yes.text,/sudah dijalankan/);
+    assert.equal(confirmed,true);
+    assert.equal(requests,1);
+  }finally{
+    global.fetch=originalFetch;
+    fs.rmSync(dir,{recursive:true,force:true});
+  }
 });
