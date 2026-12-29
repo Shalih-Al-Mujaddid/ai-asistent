@@ -1,7 +1,7 @@
 # Rey Desktop
 
 1. Pasang Node.js LTS, lalu `npm install`.
-2. Salin `.env.example` menjadi `.env`, isi `GROQ_API_KEY` dan gunakan `AI_PROVIDER=groq`. Model default `openai/gpt-oss-20b` mendukung tool calling; model dapat diganti melalui `GROQ_MODEL`. `GROQ_STT_MODEL` mengatur transkripsi suara (default `whisper-large-v3-turbo`, deteksi bahasa otomatis). Isi `GEMINI_API_KEY` jika ingin analisis dokumen tetap tersedia.
+2. Salin `.env.example` menjadi `.env`, isi `GROQ_API_KEY` dan gunakan `AI_PROVIDER=groq`. Model default `openai/gpt-oss-20b` mendukung tool calling; model dapat diganti melalui `GROQ_MODEL`. `GROQ_STT_MODEL` mengatur transkripsi suara (default `whisper-large-v3-turbo`, deteksi bahasa otomatis). Isi `GEMINI_API_KEY` jika ingin analisis PDF/gambar; dokumen teks diringkas oleh provider AI yang dipilih.
 3. Taruh satu atau banyak file `.vrm` di `assets/` (urut nama). Tanpa file, muncul avatar sederhana.
 4. `npm start`.
 
