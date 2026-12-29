@@ -135,3 +135,37 @@ No verified source image matching the specified black long hair with blue/red ac
 ### Next executable step
 
 Place the original character image (preferably the layered PSD/CLIP source) in the project workspace. Then prepare and review the layer map against that exact artwork before editing or rigging. Keep the existing VRM renderer and user data untouched until the Live2D test view passes its acceptance gates.
+
+
+## Re-audit — 2026-12-29
+
+Checked the current branch against GitHub again.
+
+### Current branch relationship
+
+- `feat/zen-live2d-asset-pipeline` exists.
+- It is 4 commits ahead of `main` and 0 commits behind at the time of this check.
+- The branch adds only the two planning documents in this feature area: this pipeline document and `docs/CHARACTER_LAYER_INVENTORY_TEMPLATE.md`.
+- No Live2D source/runtime implementation has been committed by this branch.
+
+### Current application files inspected
+
+- `package.json`: Electron 33.2.1, Three.js 0.170.0, and `@pixiv/three-vrm` 3.3.0 remain the installed application stack. No Live2D dependency is declared.
+- `main.js`: creates one transparent, frameless, always-on-top BrowserWindow and exposes a broad existing IPC API. There is no second companion BrowserWindow yet.
+- `index.html`: still contains the legacy status bar, text input, and microphone/file/hide/close controls.
+- `renderer.js`: still imports Three.js and VRM, loads `.vrm` files, and has no Cubism model loader or Live2D state controller. Its current microphone path still uses the `oi/uy` wake-word gate and a five-minute activation window; do not describe it as continuous natural conversation or as already migrated to Live2D.
+
+### Asset search result
+
+The current Library image search did not find a source image matching the requested character. The returned unrelated images must not be reused. No matching PSD/CLIP source, Cubism project, `.moc3`, or exported Live2D model was verified in the inspected repository paths.
+
+### Public SDK version check
+
+- Live2D's official Web SDK download page lists **Cubism 5 SDK for Web R6**, with update history dated **2026-12-24**.
+- Live2D's official Editor download page lists **Cubism Editor 5.3.05**, dated **2026-11-17**, as its stable release.
+- The 5.4 alpha announcement is not a stable production target.
+- Official references: https://www.live2d.com/en/sdk/download/web/ and https://www.live2d.com/en/cubism/download/editor/.
+
+### Next implementation gate
+
+Do not add a guessed model or replace the current VRM renderer. First obtain the exact source artwork in the workspace. Then create and review a layered PSD/CLIP working copy, preserve the untouched original, and export a minimal Cubism test model. Only after that should a separate Live2D test renderer and companion-window prototype be implemented behind a feature boundary.
