@@ -29,7 +29,7 @@ function fixture(t) {
     requiresConfirmation: true,
     parameters: { type: 'object', properties: {}, additionalProperties: false }
   }, () => { calls.push('sensitive'); return 'done'; });
-  return { root, registry, calls, loader: createInstalledFeatureLoader({ registry, featuresDir: root }) };
+  return { root, registry, calls, loader: createInstalledFeatureLoader({ registry, featuresDir: root, statePath: path.join(root, 'active-features.json') }) };
 }
 
 test('loads declarative features that call only registered capabilities', async t => {
