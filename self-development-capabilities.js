@@ -73,6 +73,55 @@ function registerSelfDevelopmentCapabilities(registry, agent, installerOptions =
     parameters: proposalId
   }, ({ id }) => runner.checkProposal(id));
 
+  const backgroundWorkspace = installerOptions.backgroundWorkspace;
+  if (backgroundWorkspace) {
+    registry.register({
+      id: 'start_background_feature_check',
+      name: 'Jalankan pemeriksaan fitur di background',
+      description: 'Memasukkan pemeriksaan sintaks proposal ke antrean worker terpisah. Rey tetap bisa merespons saat tugas berjalan.',
+      parameters: proposalId
+    }, ({ id }) => backgroundWorkspace.submitProposalCheck(id));
+
+    registry.register({
+      id: 'get_background_job_status',
+      name: 'Periksa status pekerjaan background',
+      description: 'Melihat status, hasil, atau kegagalan satu pekerjaan background berdasarkan ID pekerjaan.',
+      parameters: {
+        type: 'object',
+        properties: { jobId: { type: 'string', minLength: 36, maxLength: 36, pattern: '^[0-9a-f-]{36}
+    name: 'Pasang proposal fitur Rey',
+    description: 'Memasang proposal ke direktori fitur terisolasi setelah persetujuan pengguna. Hanya path features/ dan ekstensi yang diizinkan; membuat backup. Fitur belum otomatis diaktifkan.',
+    parameters: proposalId,
+    requiresConfirmation: true
+  }, ({ id }) => installer.installProposal(id));
+
+  registry.register({
+    id: 'rollback_feature_install',
+    name: 'Batalkan pemasangan fitur Rey',
+    description: 'Mengembalikan file dari backup transaksi pemasangan. Hanya berjalan setelah persetujuan pengguna dan menolak file yang telah berubah sejak pemasangan.',
+    parameters: transactionId,
+    requiresConfirmation: true
+  }, ({ transactionId: id }) => installer.rollback(id));
+
+  registry.register({
+    id: 'discard_feature_proposal',
+    name: 'Hapus proposal pengembangan Rey',
+    description: 'Menghapus satu proposal rancangan yang dipilih pengguna.',
+    parameters: proposalId,
+    requiresConfirmation: true
+  }, ({ id }) => agent.discardProposal(id));
+
+  return true;
+}
+
+module.exports = { registerSelfDevelopmentCapabilities };
+ } },
+        required: ['jobId'],
+        additionalProperties: false
+      }
+    }, ({ jobId }) => backgroundWorkspace.getJob(jobId));
+  }
+
   registry.register({
     id: 'install_feature_proposal',
     name: 'Pasang proposal fitur Rey',
