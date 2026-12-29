@@ -25,6 +25,7 @@ function createBackgroundWorkspace({
   let active = null;
   let closed = false;
   let restartTimer = null;
+  let storeError = null;
 
   function persist() {
     if (!storePath) return;
@@ -78,8 +79,9 @@ function createBackgroundWorkspace({
         jobs.set(job.id, job);
       }
       persist();
-    } catch {
-      // Keep the original file for diagnosis; do not silently overwrite corrupt state.
+    } catch (error) {
+      // Keep the original file for diagnosis and refuse new jobs until it is repaired.
+      storeError = error;
     }
   }
 
@@ -87,7 +89,7 @@ function createBackgroundWorkspace({
     const job = jobs.get(id);
     if (!job) return;
     Object.assign(job, patch);
-    persist();
+    try { persist(); } catch (error) { storeError = error; }
   }
 
   function startWorker() {
@@ -156,7 +158,11 @@ function createBackgroundWorkspace({
 
   function pump() {
     if (closed || active || !queue.length) return;
-    if (!child && !startWorker()) return;
+    if (!child && !startWorker()) {
+      const unavailableId = queue.shift();
+      updateJob(unavailableId, { status: 'failed', error: 'Worker tidak dapat dijalankan pada perangkat ini', completedAt: new Date().toISOString() });
+      return pump();
+    }
     const id = queue.shift();
     const job = jobs.get(id);
     if (!job) return pump();
@@ -200,6 +206,7 @@ function createBackgroundWorkspace({
 
   function submitProposalCheck(proposalId) {
     if (closed) throw new Error('Background Workspace sudah ditutup');
+    if (storeError) throw new Error('Penyimpanan riwayat pekerjaan bermasalah; periksa background-jobs.json sebelum mengirim tugas baru');
     const proposal = agent.getProposal(proposalId);
     if (!proposal) throw new Error('Proposal tidak ditemukan');
     if (queue.length + (active ? 1 : 0) >= maxQueuedJobs) throw new Error('Antrean pengembangan sedang penuh');
