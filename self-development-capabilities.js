@@ -91,9 +91,16 @@ function registerSelfDevelopmentCapabilities(registry, agent, installerOptions =
     registry.register({
       id: 'get_background_job_status',
       name: 'Periksa status pekerjaan background',
-      description: 'Melihat status, hasil, atau kegagalan satu pekerjaan background berdasarkan ID pekerjaan.',
+      description: 'Melihat status dan hasil satu pekerjaan background berdasarkan ID pekerjaan.',
       parameters: jobId
     }, ({ jobId: id }) => backgroundWorkspace.getJob(id));
+
+    registry.register({
+      id: 'list_background_jobs',
+      name: 'Daftar pekerjaan background',
+      description: 'Melihat pekerjaan pengembangan terbaru, status, hasil, dan kegagalannya.',
+      parameters: noArgs
+    }, () => backgroundWorkspace.listJobs());
   }
 
   registry.register({
