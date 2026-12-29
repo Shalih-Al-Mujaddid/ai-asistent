@@ -119,3 +119,25 @@ test('requires spoken confirmation before a sensitive capability runs',async()=>
     fs.rmSync(dir,{recursive:true,force:true});
   }
 });
+
+test('sends recent conversation history as separate user and assistant messages',async()=>{
+  const dir=makeEnv('GROQ_API_KEY=test-key\\nAI_PROVIDER=groq\\n');
+  const originalFetch=global.fetch;
+  let sentMessages;
+  global.fetch=async(url,options)=>{
+    sentMessages=JSON.parse(options.body).messages;
+    return mockResponse({choices:[{message:{role:'assistant',content:'[neutral] Kita lanjut.'}}]});
+  };
+  const memory=makeMemory();
+  memory.load=()=>({history:[{user:'Aku sedang membuat Rey',rey:'Aku bantu mengembangkan Rey.'}],facts:[],documents:[]});
+  try{
+    ai.init(dir,memory,null,null,{list:()=>[]});
+    await ai.ask({text:'lanjutkan'});
+    assert.ok(sentMessages.some(m=>m.role==='user'&&m.content==='Aku sedang membuat Rey'));
+    assert.ok(sentMessages.some(m=>m.role==='assistant'&&m.content==='Aku bantu mengembangkan Rey.'));
+    assert.equal(sentMessages.at(-1).content,'lanjutkan');
+  }finally{
+    global.fetch=originalFetch;
+    fs.rmSync(dir,{recursive:true,force:true});
+  }
+});
