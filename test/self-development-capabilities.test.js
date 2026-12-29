@@ -31,7 +31,7 @@ test('registers safe proposal tools and stores generated files outside applicati
   assert.equal(fs.existsSync(path.join(root,'proposals',result.id,'src','sample.js')),true);
   assert.equal(fs.existsSync(path.join(root,'src','sample.js')),false);
   assert.deepEqual(registry.list().map(item=>item.id),[
-    'draft_feature_proposal','list_feature_proposals','read_feature_proposal','check_feature_proposal','discard_feature_proposal'
+    'draft_feature_proposal','list_feature_proposals','read_feature_proposal','check_feature_proposal','install_feature_proposal','rollback_feature_install','discard_feature_proposal'
   ]);
 });
 
