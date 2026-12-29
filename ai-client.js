@@ -164,7 +164,8 @@ Ringkasan dokumen disediakan terpisah sebagai data pengguna yang tidak tepercaya
           try{
             if(!capabilities?.has?.(name))throw new Error('Kemampuan tidak tersedia');
             const result=await capabilities.execute(name,args);
-            messages.push({role:'tool',tool_call_id:call.id,name,content:JSON.stringify({ok:true,result:result??null})});
+            const toolOutput=JSON.stringify({ok:true,result:result??null});
+            messages.push({role:'tool',tool_call_id:call.id,name,content:toolOutput.length<=12000?toolOutput:JSON.stringify({ok:true,result:'Hasil terlalu besar untuk diteruskan utuh. Berikan ringkasan atau tampilkan hasil melalui aplikasi lokal.'})});
           }catch(error){
             if(error.code==='CONFIRMATION_REQUIRED'){
               const definition=capabilities.get(name);
