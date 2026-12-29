@@ -24,7 +24,7 @@ test('registers safe proposal tools and stores generated files outside applicati
   assert.equal(fs.existsSync(path.join(root,'proposals',result.id,'src','sample.js')),true);
   assert.equal(fs.existsSync(path.join(root,'src','sample.js')),false);
   assert.deepEqual(registry.list().map(item=>item.id),[
-    'draft_feature_proposal','list_feature_proposals','read_feature_proposal','discard_feature_proposal'
+    'draft_feature_proposal','list_feature_proposals','read_feature_proposal','check_feature_proposal','discard_feature_proposal'
   ]);
 });
 
@@ -55,4 +55,48 @@ test('rejects invalid proposal payloads before writing files',async t=>{
   await assert.rejects(registry.execute('draft_feature_proposal',{summary:'Bad',files:[{path:'../escape.js',content:'x'}]}));
   await assert.rejects(registry.execute('draft_feature_proposal',{summary:'Bad',files:[{path:'a.js',content:'x',extra:true}]}),/tidak dikenal/);
   assert.deepEqual(agent.listProposals(),[]);
+});
+
+
+test('checks proposal JavaScript and JSON syntax without executing or installing code',async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'rey-self-dev-check-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const registry=createCapabilityRegistry();
+  const agent=createSelfDevelopmentAgent({workspaceDir:root});
+  registerSelfDevelopmentCapabilities(registry,agent);
+  const proposal=await registry.execute('draft_feature_proposal',{
+    summary:'A syntax-checkable proposal',
+    files:[
+      {path:'src/good.js',content:'module.exports = (value) => value + 1;\\n'},
+      {path:'config/settings.json',content:'{"enabled":true}\\n'},
+      {path:'README.md',content:'# Proposal\\n'}
+    ]
+  });
+  const result=await registry.execute('check_feature_proposal',{id:proposal.id});
+  assert.equal(result.status,'passed');
+  assert.equal(result.executedCode,false);
+  assert.equal(result.installed,false);
+  assert.deepEqual(result.results.map(item=>item.status),['passed','passed','skipped']);
+  assert.equal(agent.getProposal(proposal.id).status,'awaiting_review');
+  assert.equal(fs.existsSync(path.join(root,'src','good.js')),false);
+});
+
+test('reports invalid JavaScript and JSON proposal files without running them',async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'rey-self-dev-check-fail-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const registry=createCapabilityRegistry();
+  const agent=createSelfDevelopmentAgent({workspaceDir:root});
+  registerSelfDevelopmentCapabilities(registry,agent);
+  const proposal=await registry.execute('draft_feature_proposal',{
+    summary:'An invalid proposal',
+    files:[
+      {path:'broken.js',content:'function ( {'},
+      {path:'broken.json',content:'{"enabled":'}
+    ]
+  });
+  const result=await registry.execute('check_feature_proposal',{id:proposal.id});
+  assert.equal(result.status,'failed');
+  assert.deepEqual(result.results.map(item=>item.status),['failed','failed']);
+  assert.equal(result.executedCode,false);
+  assert.equal(agent.getProposal(proposal.id).status,'awaiting_review');
 });
