@@ -19,7 +19,8 @@ function createGroqClient({apiKey,model='llama-3.3-70b-versatile',transcriptionM
     async chat(messages,tools=[]){
       if(!apiKey)throw new Error('GROQ_API_KEY belum diatur');
       if(!Array.isArray(messages)||!messages.length)throw new TypeError('Pesan AI tidak valid');
-      const payload={model,messages,temperature:0.4,max_tokens:1200};
+      const payload={model,messages,temperature:0.4,max_completion_tokens:1200};
+      if(model.startsWith('openai/gpt-oss-'))payload.reasoning_effort='low';
       if(Array.isArray(tools)&&tools.length){
         payload.tools=tools;
         payload.tool_choice='auto';
