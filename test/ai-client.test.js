@@ -4,6 +4,9 @@ const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
 const ai=require('../ai-client');
+const {createCapabilityRegistry}=require('../capability-registry');
+const {createSelfDevelopmentAgent}=require('../self-development-agent');
+const {registerSelfDevelopmentCapabilities}=require('../self-development-capabilities');
 
 function makeEnv(values){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'rey-ai-test-'));
@@ -172,5 +175,49 @@ test('limits oversized capability results before returning them to Groq',async()
   }finally{
     global.fetch=originalFetch;
     fs.rmSync(dir,{recursive:true,force:true});
+  }
+});
+
+
+test('routes a feature-building request through Groq into an isolated self-development proposal',async t=>{
+  const dir=makeEnv('GROQ_API_KEY=test-key\\nAI_PROVIDER=groq\\n');
+  const workspace=fs.mkdtempSync(path.join(os.tmpdir(),'rey-ai-self-dev-'));
+  t.after(()=>{fs.rmSync(dir,{recursive:true,force:true});fs.rmSync(workspace,{recursive:true,force:true});});
+  const originalFetch=global.fetch;
+  const registry=createCapabilityRegistry();
+  const agent=createSelfDevelopmentAgent({workspaceDir:workspace});
+  registerSelfDevelopmentCapabilities(registry,agent);
+  let requests=0;
+  global.fetch=async(url,options)=>{
+    requests++;
+    const body=JSON.parse(options.body);
+    if(requests===1){
+      const prompt=body.messages[0].content;
+      assert.match(prompt,/PENGEMBANGAN DIRI REY/);
+      assert.match(prompt,/Gunakan tool draft_feature_proposal/);
+      assert.ok(body.tools.some(tool=>tool.function.name==='draft_feature_proposal'));
+      return mockResponse({choices:[{message:{role:'assistant',content:null,tool_calls:[{
+        id:'call-draft-proposal',type:'function',function:{name:'draft_feature_proposal',arguments:JSON.stringify({
+          summary:'Add a simple calculator capability',
+          files:[{path:'features/calculator.js',content:'module.exports = (a, b) => a + b;\\n'}]
+        })}
+      }]}}]});
+    }
+    const toolMessage=body.messages.find(message=>message.role==='tool'&&message.tool_call_id==='call-draft-proposal');
+    assert.ok(toolMessage);
+    assert.match(toolMessage.content,/awaiting_review/);
+    return mockResponse({choices:[{message:{role:'assistant',content:'[happy] Proposal kalkulator sudah kusimpan untuk ditinjau. Belum dipasang ke aplikasi.'}}]});
+  };
+  try{
+    ai.init(dir,makeMemory(),null,null,registry);
+    const result=await ai.ask({text:'Buatkan fitur kalkulator sederhana untuk Rey'});
+    assert.equal(requests,2);
+    assert.match(result.text,/belum dipasang/);
+    const proposals=agent.listProposals();
+    assert.equal(proposals.length,1);
+    assert.equal(proposals[0].status,'awaiting_review');
+    assert.equal(fs.readFileSync(path.join(workspace,'proposals',proposals[0].id,'features','calculator.js'),'utf8'),'module.exports = (a, b) => a + b;\\n');
+  }finally{
+    global.fetch=originalFetch;
   }
 });
