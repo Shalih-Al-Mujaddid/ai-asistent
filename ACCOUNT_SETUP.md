@@ -22,7 +22,7 @@
 The app's Google login button cannot complete authentication until these dashboard settings are configured.
 
 ## Windows app
-The Windows Electron app now has a Google sign-in panel. After sign-in it restores the most recent cloud conversation and account memories. New turns and local facts are uploaded under the signed-in user's ID. Existing local `memory.json` is preserved; it is not deleted.
+The Google OAuth and Supabase account module is present as scaffolding, and the Electron bridge now validates the Supabase HTTPS handoff domain. However, the current renderer still disables cloud login during local testing and does not load the account module. Therefore cloud memory sync is NOT active in this branch; Rey currently uses local `memory.json` only. Do not assume the Google login setup steps alone enable sync. Re-enable this only after the renderer login flow, secure session handling, RLS policies, and real account round-trip tests are completed. Existing local `memory.json` is preserved.
 
 After pulling the latest repository changes, run:
 
