@@ -46,6 +46,9 @@ function createSelfDevelopmentAgent({
     if (segments.some(part => /^\.env(?:\.|$)/i.test(part) || part === '.git' || part === 'node_modules')) {
       throw new Error('Proposal tidak boleh mengubah file rahasia atau direktori dependensi');
     }
+    if (segments.some(part => part.toLowerCase() === 'proposal.json')) {
+      throw new Error('Nama proposal.json dicadangkan untuk metadata internal');
+    }
     const extension = path.posix.extname(normalized).toLowerCase();
     if (!extensions.has(extension)) throw new Error('Ekstensi file tidak diizinkan: ' + extension);
     return normalized;
@@ -113,10 +116,12 @@ function createSelfDevelopmentAgent({
     const manifestPath = path.join(directory, 'proposal.json');
     if (!fs.existsSync(manifestPath)) return null;
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-    const files = manifest.files.map(file => ({
-      path: file.path,
-      content: fs.readFileSync(path.resolve(directory, ...file.path.split('/')), 'utf8')
-    }));
+    const files = manifest.files.map(file => {
+      const relativePath = validateRelativePath(file.path);
+      const destination = path.resolve(directory, ...relativePath.split('/'));
+      if (!destination.startsWith(directory + path.sep)) throw new Error('Path proposal tersimpan tidak valid');
+      return { path: relativePath, content: fs.readFileSync(destination, 'utf8') };
+    });
     return { ...manifest, files };
   }
 
