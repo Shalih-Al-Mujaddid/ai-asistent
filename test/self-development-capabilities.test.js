@@ -9,12 +9,19 @@ const {createCapabilityRegistry}=require('../capability-registry');
 const {createSelfDevelopmentAgent}=require('../self-development-agent');
 const {registerSelfDevelopmentCapabilities}=require('../self-development-capabilities');
 
+function registerCapabilities(registry,agent,root){
+  registerSelfDevelopmentCapabilities(registry,agent,{
+    installRoot:path.join(root,'installed-features'),
+    backupRoot:path.join(root,'install-backups')
+  });
+}
+
 test('registers safe proposal tools and stores generated files outside application source',async t=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'rey-self-dev-tools-'));
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
   const registry=createCapabilityRegistry();
   const agent=createSelfDevelopmentAgent({workspaceDir:root});
-  registerSelfDevelopmentCapabilities(registry,agent);
+  registerCapabilities(registry,agent,root);
 
   const result=await registry.execute('draft_feature_proposal',{
     summary:'Add a sample tool',
@@ -99,4 +106,67 @@ test('reports invalid JavaScript and JSON proposal files without running them',a
   assert.deepEqual(result.results.map(item=>item.status),['failed','failed']);
   assert.equal(result.executedCode,false);
   assert.equal(agent.getProposal(proposal.id).status,'awaiting_review');
+});
+
+
+test('requires confirmation, installs only into isolated features directory, and rolls back from backup',async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'rey-safe-install-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const registry=createCapabilityRegistry();
+  const agent=createSelfDevelopmentAgent({workspaceDir:path.join(root,'proposals')});
+  registerCapabilities(registry,agent,root);
+  const installRoot=path.join(root,'installed-features');
+  const existing=path.join(installRoot,'features','greeting.js');
+  fs.mkdirSync(path.dirname(existing),{recursive:true});
+  fs.writeFileSync(existing,'module.exports = "old";\\n');
+  const proposal=await registry.execute('draft_feature_proposal',{
+    summary:'Update a managed feature',
+    files:[
+      {path:'features/greeting.js',content:'module.exports = "new";\\n'},
+      {path:'features/new-tool.json',content:'{"enabled":true}\\n'}
+    ]
+  });
+  await assert.rejects(
+    registry.execute('install_feature_proposal',{id:proposal.id}),
+    error=>error.code==='CONFIRMATION_REQUIRED'
+  );
+  const installed=await registry.execute('install_feature_proposal',{id:proposal.id},{confirmed:true});
+  assert.equal(installed.status,'installed');
+  assert.equal(installed.activated,false);
+  assert.equal(fs.readFileSync(existing,'utf8'),'module.exports = "new";\\n');
+  assert.equal(fs.existsSync(path.join(installRoot,'features','new-tool.json')),true);
+  const rolledBack=await registry.execute('rollback_feature_install',{transactionId:installed.transactionId},{confirmed:true});
+  assert.equal(rolledBack.status,'rolled_back');
+  assert.equal(fs.readFileSync(existing,'utf8'),'module.exports = "old";\\n');
+  assert.equal(fs.existsSync(path.join(installRoot,'features','new-tool.json')),false);
+});
+
+test('rejects installation outside features directory and refuses rollback over later edits',async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'rey-safe-install-guard-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const registry=createCapabilityRegistry();
+  const agent=createSelfDevelopmentAgent({workspaceDir:path.join(root,'proposals')});
+  registerCapabilities(registry,agent,root);
+  const proposal=await registry.execute('draft_feature_proposal',{
+    summary:'Attempt a source-root change',
+    files:[{path:'main.js',content:'module.exports = true;\\n'}]
+  });
+  await assert.rejects(
+    registry.execute('install_feature_proposal',{id:proposal.id},{confirmed:true}),
+    /features\\//
+  );
+  assert.equal(fs.existsSync(path.join(root,'installed-features','main.js')),false);
+
+  const allowed=await registry.execute('draft_feature_proposal',{
+    summary:'A managed feature',
+    files:[{path:'features/guarded.js',content:'module.exports = 1;\\n'}]
+  });
+  const installed=await registry.execute('install_feature_proposal',{id:allowed.id},{confirmed:true});
+  const target=path.join(root,'installed-features','features','guarded.js');
+  fs.writeFileSync(target,'module.exports = 2;\\n');
+  await assert.rejects(
+    registry.execute('rollback_feature_install',{transactionId:installed.transactionId},{confirmed:true}),
+    /file berubah/
+  );
+  assert.equal(fs.readFileSync(target,'utf8'),'module.exports = 2;\\n');
 });
