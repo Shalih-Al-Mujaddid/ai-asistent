@@ -64,7 +64,7 @@ module.exports={
   summarizeDocument,
   init(dir,m,w,control,registry){
     memory=m;watcher=w;computer=control;capabilities=registry;
-    env={...process.env};
+    env={...process.env};pendingConfirmation=null;
     try{
       for(const l of fs.readFileSync(path.join(dir,'.env'),'utf8').split(/\r?\n/)){
         const x=l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
