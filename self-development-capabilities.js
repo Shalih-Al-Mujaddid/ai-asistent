@@ -16,6 +16,12 @@ const transactionId = {
   required: ['transactionId'],
   additionalProperties: false
 };
+const jobId = {
+  type: 'object',
+  properties: { jobId: { type: 'string', minLength: 36, maxLength: 36, pattern: '^[0-9a-f-]{36}$' } },
+  required: ['jobId'],
+  additionalProperties: false
+};
 const proposalFiles = {
   type: 'array',
   minItems: 1,
@@ -36,6 +42,7 @@ function registerSelfDevelopmentCapabilities(registry, agent, installerOptions =
   if (!agent || typeof agent.stageProposal !== 'function') throw new TypeError('Self-development agent tidak valid');
   const runner = createSelfDevelopmentRunner({ agent });
   const installer = createSafeInstaller({ agent, ...installerOptions });
+  const backgroundWorkspace = installerOptions.backgroundWorkspace;
 
   registry.register({
     id: 'draft_feature_proposal',
@@ -73,7 +80,6 @@ function registerSelfDevelopmentCapabilities(registry, agent, installerOptions =
     parameters: proposalId
   }, ({ id }) => runner.checkProposal(id));
 
-  const backgroundWorkspace = installerOptions.backgroundWorkspace;
   if (backgroundWorkspace) {
     registry.register({
       id: 'start_background_feature_check',
@@ -86,40 +92,8 @@ function registerSelfDevelopmentCapabilities(registry, agent, installerOptions =
       id: 'get_background_job_status',
       name: 'Periksa status pekerjaan background',
       description: 'Melihat status, hasil, atau kegagalan satu pekerjaan background berdasarkan ID pekerjaan.',
-      parameters: {
-        type: 'object',
-        properties: { jobId: { type: 'string', minLength: 36, maxLength: 36, pattern: '^[0-9a-f-]{36}
-    name: 'Pasang proposal fitur Rey',
-    description: 'Memasang proposal ke direktori fitur terisolasi setelah persetujuan pengguna. Hanya path features/ dan ekstensi yang diizinkan; membuat backup. Fitur belum otomatis diaktifkan.',
-    parameters: proposalId,
-    requiresConfirmation: true
-  }, ({ id }) => installer.installProposal(id));
-
-  registry.register({
-    id: 'rollback_feature_install',
-    name: 'Batalkan pemasangan fitur Rey',
-    description: 'Mengembalikan file dari backup transaksi pemasangan. Hanya berjalan setelah persetujuan pengguna dan menolak file yang telah berubah sejak pemasangan.',
-    parameters: transactionId,
-    requiresConfirmation: true
-  }, ({ transactionId: id }) => installer.rollback(id));
-
-  registry.register({
-    id: 'discard_feature_proposal',
-    name: 'Hapus proposal pengembangan Rey',
-    description: 'Menghapus satu proposal rancangan yang dipilih pengguna.',
-    parameters: proposalId,
-    requiresConfirmation: true
-  }, ({ id }) => agent.discardProposal(id));
-
-  return true;
-}
-
-module.exports = { registerSelfDevelopmentCapabilities };
- } },
-        required: ['jobId'],
-        additionalProperties: false
-      }
-    }, ({ jobId }) => backgroundWorkspace.getJob(jobId));
+      parameters: jobId
+    }, ({ jobId: id }) => backgroundWorkspace.getJob(id));
   }
 
   registry.register({
