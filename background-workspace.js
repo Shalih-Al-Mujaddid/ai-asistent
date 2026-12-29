@@ -32,9 +32,12 @@ function createBackgroundWorkspace({
     const directory = path.dirname(path.resolve(storePath));
     fs.mkdirSync(directory, { recursive: true });
     const temporary = path.resolve(storePath) + '.tmp-' + randomUUID();
-    const snapshot = [...jobs.values()]
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-      .slice(-maxHistory);
+    const all = [...jobs.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const pending = all.filter(job => job.status === 'queued' || job.status === 'running');
+    const finished = all.filter(job => job.status !== 'queued' && job.status !== 'running').slice(-maxHistory);
+    const keep = new Set([...pending, ...finished].map(job => job.id));
+    for (const id of jobs.keys()) if (!keep.has(id)) jobs.delete(id);
+    const snapshot = [...pending, ...finished].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     try {
       fs.writeFileSync(temporary, JSON.stringify({ version: 1, jobs: snapshot }, null, 2), { encoding: 'utf8', flag: 'wx', mode: 0o600 });
       fs.renameSync(temporary, path.resolve(storePath));
@@ -65,8 +68,8 @@ function createBackgroundWorkspace({
     if (!storePath || !fs.existsSync(storePath)) return;
     try {
       const data = JSON.parse(fs.readFileSync(storePath, 'utf8'));
-      if (data.version !== 1 || !Array.isArray(data.jobs)) return;
-      for (const entry of data.jobs.slice(-maxHistory)) {
+      if (!data || data.version !== 1 || !Array.isArray(data.jobs)) throw new Error('Format riwayat pekerjaan tidak didukung');
+      for (const entry of data.jobs.slice(-(maxHistory + maxQueuedJobs))) {
         const job = safeJob(entry);
         if (!job) continue;
         if (job.status === 'running' || job.status === 'queued') {
@@ -223,6 +226,7 @@ function createBackgroundWorkspace({
     try {
       persist();
     } catch (error) {
+      storeError = error;
       queue.splice(queue.indexOf(id), 1);
       jobs.delete(id);
       throw new Error('Pekerjaan tidak dapat disimpan: ' + error.message);
@@ -240,7 +244,6 @@ function createBackgroundWorkspace({
   function listJobs() {
     return [...jobs.values()]
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, maxHistory)
       .map(job => JSON.parse(JSON.stringify(job)));
   }
 
