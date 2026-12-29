@@ -186,7 +186,10 @@ test('routes a feature-building request through Groq, stages it and runs safe sy
   const originalFetch=global.fetch;
   const registry=createCapabilityRegistry();
   const agent=createSelfDevelopmentAgent({workspaceDir:workspace});
-  registerSelfDevelopmentCapabilities(registry,agent);
+  registerSelfDevelopmentCapabilities(registry,agent,{
+    installRoot:path.join(workspace,'installed-features'),
+    backupRoot:path.join(workspace,'install-backups')
+  });
   let requests=0;
   global.fetch=async(url,options)=>{
     requests++;
