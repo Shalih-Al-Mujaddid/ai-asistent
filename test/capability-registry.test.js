@@ -48,7 +48,7 @@ test('rejects invalid capability identifiers and non-function handlers',()=>{
 test('registers and unregisters only explicitly dynamic capabilities', async () => {
   const registry = createCapabilityRegistry();
   registry.register({ id: 'trusted_action' }, () => 'trusted');
-  registry.registerDynamic({ id: 'custom_macro', name: 'Macro' }, (args, context) => ({ args, confirmed: context.confirmed }));
+  registry.registerDynamic({ id: 'custom_macro', name: 'Macro', parameters: { type: 'object', properties: { value: { type: 'integer' } }, additionalProperties: false } }, (args, context) => ({ args, confirmed: context.confirmed }));
   assert.equal(registry.has('custom_macro'), true);
   assert.deepEqual(await registry.execute('custom_macro', { value: 1 }, { confirmed: true }), {
     args: { value: 1 }, confirmed: true
