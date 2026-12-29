@@ -49,7 +49,7 @@ test('loads declarative features that call only registered capabilities', async 
   }));
   fs.writeFileSync(path.join(f.root, 'ignored.js'), 'process.exit(1);');
 
-  const result = f.loader.reload();
+  const result = f.loader.activate('custom_open_site');
   assert.equal(result.status, 'activated');
   assert.equal(result.count, 1);
   assert.equal(f.registry.has('custom_open_site'), true);
@@ -68,7 +68,7 @@ test('propagates confirmation to sensitive steps in a dynamic feature', async t 
     description: 'Menjalankan satu tindakan yang membutuhkan izin.',
     steps: [{ capability: 'sensitive_test_action', arguments: {} }]
   }));
-  f.loader.reload();
+  f.loader.activate('custom_sensitive');
   const definition = f.registry.get('custom_sensitive');
   assert.equal(definition.requiresConfirmation, true);
   await assert.rejects(f.registry.execute('custom_sensitive', {}), error => error.code === 'CONFIRMATION_REQUIRED');
@@ -86,7 +86,7 @@ test('keeps the previous active set when a new manifest is invalid', t => {
     description: 'Fitur valid.',
     steps: [{ capability: 'open_test_url', arguments: { url: 'https://example.com' } }]
   }));
-  f.loader.reload();
+  f.loader.activate('custom_first');
   assert.equal(f.registry.has('custom_first'), true);
   fs.writeFileSync(path.join(f.root, 'broken.json'), JSON.stringify({
     version: 1,
@@ -109,7 +109,7 @@ test('rejects feature IDs, file names, and input mappings that do not match trus
     description: 'Nama file tidak sama dengan ID.',
     steps: [{ capability: 'open_test_url', arguments: { url: 'https://example.com' } }]
   }));
-  assert.throws(() => f.loader.reload(), /Nama file harus cocok/);
+  assert.throws(() => f.loader.activate('custom_other'), /Nama file harus cocok/);
   fs.rmSync(path.join(f.root, 'mismatch.json'));
   fs.writeFileSync(path.join(f.root, 'bad_input.json'), JSON.stringify({
     version: 1,
@@ -124,5 +124,5 @@ test('rejects feature IDs, file names, and input mappings that do not match trus
     },
     steps: [{ capability: 'open_test_url', arguments: { url: { $input: 'count' } } }]
   }));
-  assert.throws(() => f.loader.reload(), /Tipe input fitur tidak cocok/);
+  assert.throws(() => f.loader.activate('custom_bad_input'), /Tipe input fitur tidak cocok/);
 });
