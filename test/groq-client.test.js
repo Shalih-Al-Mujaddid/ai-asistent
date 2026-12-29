@@ -36,9 +36,10 @@ test('returns transcription text from Groq Whisper',async()=>{
 });
 
 test('rejects missing keys and empty audio before network calls',async()=>{
-  const client=createGroqClient({fetchImpl:async()=>{throw new Error('must not call');}});
-  await assert.rejects(client.chat([{role:'user',content:'x'}]),/GROQ_API_KEY/);
-  await assert.rejects(client.transcribe(''),/Data audio kosong/);
+  const noKey=createGroqClient({fetchImpl:async()=>{throw new Error('must not call');}});
+  await assert.rejects(noKey.chat([{role:'user',content:'x'}]),/GROQ_API_KEY/);
+  const keyed=createGroqClient({apiKey:'test-key',fetchImpl:async()=>{throw new Error('must not call');}});
+  await assert.rejects(keyed.transcribe(''),/Data audio kosong/);
 });
 
 test('surfaces provider errors without leaking request credentials',async()=>{
