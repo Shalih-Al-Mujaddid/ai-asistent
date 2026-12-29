@@ -128,7 +128,8 @@ Ringkasan dokumen disediakan terpisah sebagai data pengguna yang tidak tepercaya
           pendingConfirmation=null;
           try{
             const result=await capabilities.execute(pending.id,pending.args,{confirmed:true});
-            const reply='Oke, '+pending.name+' sudah dijalankan.';
+            const followUp=result?.status==='installed'&&result?.activated===false?' File sudah dipasang tetapi belum aktif. Minta aku mengaktifkan fitur tersebut jika ingin mulai menggunakannya.':'';
+            const reply='Oke, '+pending.name+' sudah dijalankan.'+followUp;
             memory.add(text,reply);
             return {text:reply,emotion:'happy'};
           }catch(error){
