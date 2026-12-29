@@ -30,9 +30,9 @@ This is cloud CI for committed repository code. It is NOT yet a cloud execution 
 
 1. Authenticated private cloud workspace for proposal source transfer and isolated behavioral/security tests.
 2. Test authoring and coverage requirements for each proposal, including negative and regression cases.
-3. Broader declarative workflow support, stronger manifest schema validation, and coverage for complex input mappings.
+3. More comprehensive behavioral tests, including failure handling and multi-step workflow interruption.
 4. Authenticated private cloud execution for behavioral/security tests before allowing proposals to contain executable source.
-5. Health checks, versioned activation, atomic switch-over, rollback, and crash recovery for any future trusted native adapters.
+5. Health checks and versioned activation for future trusted native adapters. Current declarative workflows can be deactivated and reloaded, but do not provide arbitrary code activation.
 6. End-to-end tests on a real Windows desktop for microphone, audio output, VRM rendering, browser control, and Windows automation.
 
 A green GitHub Actions run means the checked-in application passed its automated repository tests on the listed CI operating systems. It does not prove real microphone/audio/device behavior or that arbitrary proposed features are safe.
