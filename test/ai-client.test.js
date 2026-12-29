@@ -143,7 +143,7 @@ test('sends recent conversation history as separate user and assistant messages'
 });
 
 test('limits oversized capability results before returning them to Groq',async()=>{
-  const dir=makeEnv('GROQ_API_KEY=test-key\\nAI_PROVIDER=groq\\n');
+  const dir=makeEnv('GROQ_API_KEY=test-key\nAI_PROVIDER=groq\n');
   const originalFetch=global.fetch;
   let requests=0;
   global.fetch=async(url,options)=>{
