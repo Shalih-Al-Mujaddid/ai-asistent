@@ -110,7 +110,7 @@ test('requires spoken confirmation before a sensitive capability runs',async()=>
     const ask=await ai.ask({text:'jalankan aksi sensitif'});
     assert.match(ask.text,/ucapkan "ya"/);
     assert.equal(confirmed,false);
-    const yes=await ai.ask({text:'ya'});
+    const yes=await ai.ask({text:'iya, lanjutkan'});
     assert.match(yes.text,/sudah dijalankan/);
     assert.equal(confirmed,true);
     assert.equal(requests,1);
