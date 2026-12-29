@@ -105,15 +105,15 @@ test('keeps the previous active set when a new manifest is invalid', t => {
 
 test('rejects feature IDs, file names, and input mappings that do not match trusted schemas', t => {
   const f = fixture(t);
-  fs.writeFileSync(path.join(f.root, 'mismatch.json'), JSON.stringify({
+  fs.writeFileSync(path.join(f.root, 'other.json'), JSON.stringify({
     version: 1,
-    id: 'custom_other',
+    id: 'custom_mismatch',
     name: 'ID tidak cocok',
     description: 'Nama file tidak sama dengan ID.',
     steps: [{ capability: 'open_test_url', arguments: { url: 'https://example.com' } }]
   }));
   assert.throws(() => f.loader.activate('custom_other'), /Nama file harus cocok/);
-  fs.rmSync(path.join(f.root, 'mismatch.json'));
+  fs.rmSync(path.join(f.root, 'other.json'));
   fs.writeFileSync(path.join(f.root, 'bad_input.json'), JSON.stringify({
     version: 1,
     id: 'custom_bad_input',
