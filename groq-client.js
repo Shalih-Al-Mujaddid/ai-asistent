@@ -42,7 +42,6 @@ function createGroqClient({apiKey,model='llama-3.3-70b-versatile',transcriptionM
       const form=new FormData();
       form.append('file',new Blob([bytes],{type:'audio/wav'}),'rey-speech.wav');
       form.append('model',transcriptionModel);
-      form.append('language','id');
       form.append('response_format','json');
       form.append('temperature','0');
       const data=await request(API_BASE+'/audio/transcriptions',{
