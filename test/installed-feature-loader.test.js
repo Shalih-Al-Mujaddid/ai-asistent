@@ -95,9 +95,12 @@ test('keeps the previous active set when a new manifest is invalid', t => {
     description: 'Mengacu ke kemampuan yang tidak ada.',
     steps: [{ capability: 'not_registered', arguments: {} }]
   }));
-  assert.throws(() => f.loader.reload(), /tidak ditemukan/);
+  const reloaded = f.loader.reload();
+  assert.equal(reloaded.count, 1);
   assert.equal(f.registry.has('custom_first'), true);
   assert.equal(f.registry.has('custom_broken'), false);
+  assert.throws(() => f.loader.activate('custom_broken'), /tidak ditemukan/);
+  assert.equal(f.registry.has('custom_first'), true);
 });
 
 test('rejects feature IDs, file names, and input mappings that do not match trusted schemas', t => {
