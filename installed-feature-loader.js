@@ -27,6 +27,20 @@ function sampleFor(schema) {
   throw new TypeError('Tipe schema input tidak didukung');
 }
 
+function validateDeclarativeSchema(schema, depth = 0) {
+  if (!schema || typeof schema !== 'object' || Array.isArray(schema) || depth > 6) throw new Error('Schema fitur deklaratif tidak valid atau terlalu dalam');
+  if (schema.pattern !== undefined) throw new Error('Pattern regex tidak diizinkan pada schema fitur buatan AI');
+  if ((schema.minLength ?? 0) > 4096 || (schema.maxLength ?? 4096) > 4096) throw new Error('Batas panjang input fitur maksimal 4096 karakter');
+  if ((schema.maxItems ?? 0) > 20) throw new Error('Daftar input fitur maksimal 20 item');
+  if (schema.type === 'object') {
+    const properties = schema.properties || {};
+    if (Object.keys(properties).length > 32) throw new Error('Schema fitur maksimal 32 parameter per objek');
+    for (const child of Object.values(properties)) validateDeclarativeSchema(child, depth + 1);
+  } else if (schema.type === 'array') {
+    validateDeclarativeSchema(schema.items, depth + 1);
+  }
+}
+
 function createInstalledFeatureLoader({ registry, featuresDir, statePath } = {}) {
   if (!registry || typeof registry.registerDynamic !== 'function' ||
       typeof registry.unregisterDynamic !== 'function' || typeof registry.validate !== 'function') {
@@ -114,6 +128,7 @@ function createInstalledFeatureLoader({ registry, featuresDir, statePath } = {})
         Array.isArray(parameters.properties) || parameters.additionalProperties !== false) {
       throw new Error('Schema parameter fitur harus berupa object dengan additionalProperties=false: ' + fileName);
     }
+    validateDeclarativeSchema(parameters);
     const steps = manifest.steps.map((step, index) => {
       if (!step || typeof step !== 'object' || Array.isArray(step) ||
           Object.keys(step).some(key => !['capability', 'arguments'].includes(key)) ||
@@ -177,10 +192,22 @@ function createInstalledFeatureLoader({ registry, featuresDir, statePath } = {})
               mappedArgs[key] = value;
             }
           }
-          const result = await registry.execute(step.capability, mappedArgs, { confirmed: context.confirmed });
-          results.push({ capability: step.capability, result: result ?? null });
+          try {
+            const result = await registry.execute(step.capability, mappedArgs, { confirmed: context.confirmed });
+            results.push({ capability: step.capability, result: result ?? null });
+          } catch (error) {
+            if (error.code === 'CONFIRMATION_REQUIRED') throw error;
+            return {
+              feature: item.definition.id,
+              status: 'partial_failure',
+              completedSteps: results.length,
+              failedCapability: step.capability,
+              error: String(error.message || error).slice(0, 400),
+              results
+            };
+          }
         }
-        return { feature: item.definition.id, completedSteps: results.length, results };
+        return { feature: item.definition.id, status: 'completed', completedSteps: results.length, results };
       }
     }));
   }
