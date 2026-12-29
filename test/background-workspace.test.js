@@ -54,7 +54,7 @@ test('persists completed job history across workspace restarts without storing p
   const agent = createSelfDevelopmentAgent({ workspaceDir: path.join(root, 'proposals') });
   const proposal = agent.stageProposal({
     summary: 'Persistent job fixture',
-    files: [{ path: 'features/persist.js', content: 'module.exports = true;\\n' }]
+    files: [{ path: 'features/persist.js', content: 'module.exports = true;\n' }]
   });
   const first = createBackgroundWorkspace({ agent, storePath });
   const submitted = first.submitProposalCheck(proposal.id);
