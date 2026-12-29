@@ -317,10 +317,13 @@ setInterval(()=>{
   $('timer').textContent=timers.length?'Timer '+fmt(Math.min(...timers.map(t=>t.end))-Date.now()):'';
 },500);
 setInterval(async()=>{
+  // Jangan polling judul jendela saat pengguna masih aktif; cek hanya ketika
+  // Rey benar-benar sudah lama tidak diajak bicara dan hendak menyapa.
+  if(Date.now()-lastTalk<1800000||silent||hidden||busy||speaking)return;
   focusMode=/visual studio code|cursor|mobile legends|roblox|steam|free fire/i.test(await call('active')||'');
-  if(Date.now()-lastTalk<1800000||silent||hidden||focusMode||busy||speaking)return;
+  if(focusMode)return;
   lastTalk=Date.now();
-  if(night())return say('Belum tidur sayang? Jangan begadang terus ya~','relaxed');
+  if(night())return say('Belum tidur? Jangan begadang terus ya~','relaxed');
   try{const a=await call('ask',{proactive:true});say(a.text,a.emotion);}catch(e){console.error(e);}
 },15000);
 
