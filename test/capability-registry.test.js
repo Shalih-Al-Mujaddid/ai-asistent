@@ -43,3 +43,18 @@ test('rejects invalid capability identifiers and non-function handlers',()=>{
   assert.throws(()=>registry.register({id:'Bad ID'},()=>true),/ID kemampuan/);
   assert.throws(()=>registry.register({id:'valid_action'},null),/fungsi/);
 });
+
+
+test('registers and unregisters only explicitly dynamic capabilities', async () => {
+  const registry = createCapabilityRegistry();
+  registry.register({ id: 'trusted_action' }, () => 'trusted');
+  registry.registerDynamic({ id: 'custom_macro', name: 'Macro' }, (args, context) => ({ args, confirmed: context.confirmed }));
+  assert.equal(registry.has('custom_macro'), true);
+  assert.deepEqual(await registry.execute('custom_macro', { value: 1 }, { confirmed: true }), {
+    args: { value: 1 }, confirmed: true
+  });
+  assert.equal(registry.unregisterDynamic('trusted_action'), false);
+  assert.equal(registry.unregisterDynamic('custom_macro'), true);
+  assert.equal(registry.has('custom_macro'), false);
+  assert.throws(() => registry.registerDynamic({ id: 'not_custom' }, () => true), /custom_/);
+});
