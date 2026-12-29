@@ -39,8 +39,8 @@ Rey memiliki fondasi pengembangan fitur yang dibatasi dan tidak mengeksekusi kod
 2. `start_background_feature_check` memasukkan pemeriksaan sintaks JavaScript/JSON ke proses worker terpisah.
 3. `get_background_job_status` dan `list_background_jobs` menampilkan progres serta riwayat pekerjaan. Riwayat disimpan di direktori data aplikasi dan pekerjaan antrean dapat dilanjutkan setelah aplikasi dibuka kembali.
 4. `install_feature_proposal` hanya memasang file ke direktori `installed-features/features/` setelah persetujuan. Installer membuat backup dan menyediakan rollback.
-5. Kode yang dipasang belum dimuat atau diaktifkan oleh aplikasi. Jangan menganggap status `installed` berarti fitur aktif.
+5. JSON manifest yang dipasang tetap tidak aktif sampai `activate_installed_feature` disetujui. Manifest hanya mengorkestrasi kemampuan tepercaya yang sudah ada; file JavaScript tetap inert. `deactivate_installed_feature` dan `reload_installed_features` juga meminta persetujuan.
 
 Jalankan `npm run verify` sebelum menggunakan perubahan. GitHub Actions juga memeriksa branch fitur dan pull request di cloud; workflow dapat dijalankan manual melalui tab Actions. Pemeriksaan cloud ini memverifikasi kode repository, bukan proposal lokal yang belum dikirim ke GitHub.
 
-Lihat [SELF_DEVELOPMENT.md](SELF_DEVELOPMENT.md) untuk batas kemampuan, alur kerja, dan panduan keamanan.
+Lihat [SELF_DEVELOPMENT.md](SELF_DEVELOPMENT.md) untuk batas kemampuan, alur kerja, dan panduan keamanan. Lihat [SECURITY.md](SECURITY.md) untuk penanganan kredensial. Sebelum mengambil perubahan yang menghapus `.env` lama yang pernah terlacak Git, simpan salinan lokal di luar repository dan buat ulang dari `.env.example` dengan API key yang sudah dirotasi.
