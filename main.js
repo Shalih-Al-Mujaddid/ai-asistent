@@ -101,7 +101,10 @@ app.whenReady().then(()=>{
   memory.init(path.join(app.getPath('userData'),'memory.json'));
   const developmentWorkspace=path.join(app.getPath('userData'),'development-workspace');
   const selfDevelopmentAgent=createSelfDevelopmentAgent({workspaceDir:developmentWorkspace});
-  registerSelfDevelopmentCapabilities(capabilities,selfDevelopmentAgent);
+  registerSelfDevelopmentCapabilities(capabilities,selfDevelopmentAgent,{
+    installRoot:path.join(app.getPath('userData'),'installed-features'),
+    backupRoot:path.join(app.getPath('userData'),'feature-install-backups')
+  });
   ai.init(__dirname,memory,watcher,media,capabilities);
   const a=screen.getPrimaryDisplay().workArea;
   win=new BrowserWindow({...a,transparent:true,frame:false,alwaysOnTop:true,skipTaskbar:true,resizable:false,hasShadow:false,backgroundColor:'#00000000',
