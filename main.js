@@ -4,6 +4,7 @@ const media=require('./media-controller'),watcher=require('./screen-watcher'),me
 const {createCapabilityRegistry}=require('./capability-registry');
 const {createSelfDevelopmentAgent}=require('./self-development-agent');
 const {registerSelfDevelopmentCapabilities}=require('./self-development-capabilities');
+const {createBackgroundWorkspace}=require('./background-workspace');
 let win,tray;
 const terminalPending=new Map();let terminalSeq=0;
 
@@ -101,7 +102,9 @@ app.whenReady().then(()=>{
   memory.init(path.join(app.getPath('userData'),'memory.json'));
   const developmentWorkspace=path.join(app.getPath('userData'),'development-workspace');
   const selfDevelopmentAgent=createSelfDevelopmentAgent({workspaceDir:developmentWorkspace});
+  const backgroundWorkspace=createBackgroundWorkspace({agent:selfDevelopmentAgent,maxQueuedJobs:20,timeoutMs:10000});
   registerSelfDevelopmentCapabilities(capabilities,selfDevelopmentAgent,{
+    backgroundWorkspace,
     installRoot:path.join(app.getPath('userData'),'installed-features'),
     backupRoot:path.join(app.getPath('userData'),'feature-install-backups')
   });
