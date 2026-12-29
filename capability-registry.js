@@ -11,6 +11,7 @@ function createCapabilityRegistry(){
   function validateValue(value,schema,path){
     if(schema.type==='string'){
       if(typeof value!=='string')throw new TypeError(path+' harus berupa teks');
+      if(schema.minLength!==undefined&&value.length<schema.minLength)throw new RangeError(path+' terlalu pendek');
       if(schema.maxLength&&value.length>schema.maxLength)throw new RangeError(path+' terlalu panjang');
       if(schema.enum&&!schema.enum.includes(value))throw new TypeError(path+' bukan pilihan yang diizinkan');
       if(schema.pattern&&!new RegExp(schema.pattern).test(value))throw new TypeError(path+' memiliki format tidak valid');
@@ -24,6 +25,14 @@ function createCapabilityRegistry(){
     }
     if(schema.type==='boolean'){
       if(typeof value!=='boolean')throw new TypeError(path+' harus berupa boolean');
+      return;
+    }
+    if(schema.type==='array'){
+      if(!Array.isArray(value))throw new TypeError(path+' harus berupa daftar');
+      if(schema.minItems!==undefined&&value.length<schema.minItems)throw new RangeError(path+' kurang dari jumlah minimum');
+      if(schema.maxItems!==undefined&&value.length>schema.maxItems)throw new RangeError(path+' melebihi jumlah maksimum');
+      if(!schema.items)throw new TypeError('Schema item tidak tersedia untuk '+path);
+      value.forEach((item,index)=>validateValue(item,schema.items,path+'['+index+']'));
       return;
     }
     if(schema.type==='object'){
