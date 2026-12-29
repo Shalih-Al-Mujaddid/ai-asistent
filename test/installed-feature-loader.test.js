@@ -126,3 +126,41 @@ test('rejects feature IDs, file names, and input mappings that do not match trus
   }));
   assert.throws(() => f.loader.activate('custom_bad_input'), /Tipe input fitur tidak cocok/);
 });
+
+
+test('keeps installed features inactive until explicit approval and persists activation state', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rey-feature-activation-state-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const featuresDir = path.join(root, 'features');
+  const statePath = path.join(root, 'active-features.json');
+  fs.mkdirSync(featuresDir, { recursive: true });
+  fs.writeFileSync(path.join(featuresDir, 'open_site.json'), JSON.stringify({
+    version: 1,
+    id: 'custom_open_site',
+    name: 'Buka situs',
+    description: 'Fitur yang menunggu persetujuan.',
+    steps: [{ capability: 'open_test_url', arguments: { url: 'https://example.com' } }]
+  }));
+  const registry = createCapabilityRegistry();
+  registry.register({
+    id: 'open_test_url',
+    parameters: { type: 'object', properties: { url: { type: 'string', minLength: 8 } }, required: ['url'], additionalProperties: false }
+  }, () => true);
+  const loader = createInstalledFeatureLoader({ registry, featuresDir, statePath });
+  assert.equal(loader.listInstalled()[0].active, false);
+  assert.equal(registry.has('custom_open_site'), false);
+  loader.activate('custom_open_site');
+  assert.equal(registry.has('custom_open_site'), true);
+
+  const restartedRegistry = createCapabilityRegistry();
+  restartedRegistry.register({
+    id: 'open_test_url',
+    parameters: { type: 'object', properties: { url: { type: 'string', minLength: 8 } }, required: ['url'], additionalProperties: false }
+  }, () => true);
+  const restartedLoader = createInstalledFeatureLoader({ registry: restartedRegistry, featuresDir, statePath });
+  restartedLoader.reload();
+  assert.equal(restartedRegistry.has('custom_open_site'), true);
+  restartedLoader.deactivate('custom_open_site');
+  assert.equal(restartedRegistry.has('custom_open_site'), false);
+  assert.deepEqual(JSON.parse(fs.readFileSync(statePath, 'utf8')).active, []);
+});
