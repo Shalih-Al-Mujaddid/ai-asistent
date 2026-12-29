@@ -24,6 +24,11 @@ function fixture(t) {
     }
   }, args => { calls.push(args); return { opened: args.url }; });
   registry.register({
+    id: 'draft_feature_proposal',
+    name: 'Internal proposal tool',
+    parameters: { type: 'object', properties: {}, additionalProperties: false }
+  }, () => 'blocked');
+  registry.register({
     id: 'sensitive_test_action',
     name: 'Aksi sensitif',
     requiresConfirmation: true,
@@ -166,4 +171,32 @@ test('keeps installed features inactive until explicit approval and persists act
   restartedLoader.deactivate('custom_open_site');
   assert.equal(restartedRegistry.has('custom_open_site'), false);
   assert.deepEqual(JSON.parse(fs.readFileSync(statePath, 'utf8')).active, []);
+});
+
+
+test('rejects internal development tools and unsafe regular expressions in generated manifests', t => {
+  const f = fixture(t);
+  fs.writeFileSync(path.join(f.root, 'internal.json'), JSON.stringify({
+    version: 1,
+    id: 'custom_internal',
+    name: 'Alat internal',
+    description: 'Mencoba memanggil alat pengembangan.',
+    steps: [{ capability: 'draft_feature_proposal', arguments: {} }]
+  }));
+  assert.throws(() => f.loader.activate('custom_internal'), /alat pengembangan internal/);
+  fs.rmSync(path.join(f.root, 'internal.json'));
+  fs.writeFileSync(path.join(f.root, 'regex.json'), JSON.stringify({
+    version: 1,
+    id: 'custom_regex',
+    name: 'Regex berisiko',
+    description: 'Mencoba menggunakan regex yang tidak dibatasi.',
+    parameters: {
+      type: 'object',
+      properties: { value: { type: 'string', pattern: '^(a+)+$' } },
+      required: ['value'],
+      additionalProperties: false
+    },
+    steps: [{ capability: 'open_test_url', arguments: { url: 'https://example.com' } }]
+  }));
+  assert.throws(() => f.loader.activate('custom_regex'), /Pattern regex tidak diizinkan/);
 });
