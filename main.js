@@ -90,7 +90,7 @@ register({id:'media_control',name:'Kontrol media dan volume',description:'Mengat
 register({id:'capture_screenshot',name:'Ambil screenshot layar',description:'Menyimpan tangkapan layar komputer ke folder Pictures.',parameters:empty,requiresConfirmation:true},()=>api.runAction('screenshot'));
 register({id:'lock_screen',name:'Kunci komputer',description:'Mengunci sesi Windows pengguna.',parameters:empty,requiresConfirmation:true},()=>api.runAction('lock'));
 register({id:'search_files',name:'Cari file lokal',description:'Mencari nama file di komputer pengguna.',parameters:stringParam('query',200)},({query})=>api.searchFiles(query));
-register({id:'read_document',name:'Baca dokumen',description:'Membuka alur pembacaan dokumen yang sudah tersedia di Rey.',parameters:empty},()=>api.readFile());
+register({id:'read_document',name:'Baca dan ringkas dokumen',description:'Meminta pengguna memilih dokumen lalu mengembalikan ringkasan, bukan isi file mentah.',parameters:empty},async()=>{const document=await api.readFile();if(!document)return {cancelled:true};return api.summarizeDocument(document);});
 register({id:'screen_active_window',name:'Baca judul jendela aktif',description:'Mengambil judul jendela aktif untuk konteks layar. Gunakan hanya jika pengguna meminta bantuan terkait layar.',parameters:empty,permission:'screen_context',requiresConfirmation:true},()=>api.active());
 api.capabilitiesList=()=>capabilities.list();
 api.capabilitiesGet=id=>capabilities.get(id);
