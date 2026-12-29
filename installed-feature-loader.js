@@ -85,6 +85,18 @@ function createInstalledFeatureLoader({ registry, featuresDir, statePath } = {})
     return manifests;
   }
 
+  function readManifestById(id) {
+    if (typeof id !== 'string' || !/^custom_[a-z0-9_]{2,56}$/.test(id)) throw new TypeError('ID fitur tidak valid');
+    if (!fs.existsSync(root)) throw new Error('Fitur yang diaktifkan tidak ditemukan: ' + id);
+    const rootStat = fs.lstatSync(root);
+    if (!rootStat.isDirectory() || rootStat.isSymbolicLink()) throw new Error('Direktori fitur bukan direktori biasa');
+    const fileName = id.slice('custom_'.length) + '.json';
+    const filePath = path.join(root, fileName);
+    const stat = fs.lstatSync(filePath);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.size > MAX_MANIFEST_BYTES) throw new Error('File fitur tidak aman: ' + fileName);
+    return { fileName, manifest: JSON.parse(fs.readFileSync(filePath, 'utf8')) };
+  }
+
   function prepare({ fileName, manifest }) {
     if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) throw new TypeError('Manifest fitur harus berupa objek');
     const allowedKeys = new Set(['version', 'id', 'name', 'description', 'parameters', 'steps']);
@@ -145,14 +157,7 @@ function createInstalledFeatureLoader({ registry, featuresDir, statePath } = {})
   }
 
   function buildHandlers(ids) {
-    const raw = readManifests();
-    const prepared = raw.map(prepare);
-    const byId = new Map(prepared.map(item => [item.definition.id, item]));
-    const selected = ids.map(id => {
-      const item = byId.get(id);
-      if (!item) throw new Error('Fitur yang diaktifkan tidak ditemukan: ' + id);
-      return item;
-    });
+    const selected = ids.map(id => prepare(readManifestById(id)));
     if (new Set(ids).size !== ids.length) throw new Error('ID fitur dinamis duplikat');
     for (const id of ids) {
       if (registry.has(id) && !activeIds.includes(id)) throw new Error('ID fitur bertabrakan dengan kemampuan lain: ' + id);
@@ -199,8 +204,7 @@ function createInstalledFeatureLoader({ registry, featuresDir, statePath } = {})
 
   function reload() {
     const desired = readState();
-    const available = new Set(readManifests().map(item => item.manifest?.id).filter(id => typeof id === 'string'));
-    const validIds = desired.filter(id => available.has(id));
+    const validIds = desired.filter(id => fs.existsSync(path.join(root, id.slice('custom_'.length) + '.json')));
     const result = apply(validIds);
     if (validIds.length !== desired.length) writeState(validIds);
     return { ...result, removedMissing: desired.length - validIds.length };
@@ -222,19 +226,41 @@ function createInstalledFeatureLoader({ registry, featuresDir, statePath } = {})
   }
 
   function deactivate(featureId) {
-    const desired = readState().filter(id => id !== featureId);
+    const previous = readState();
+    const desired = previous.filter(id => id !== featureId);
     const result = apply(desired);
-    writeState(desired);
-    return { ...result, deactivated: featureId };
+    try {
+      writeState(desired);
+      return { ...result, deactivated: featureId };
+    } catch (error) {
+      apply(previous);
+      throw error;
+    }
   }
 
   function listInstalled() {
-    return readManifests().map(item => ({
-      id: item.manifest?.id || null,
-      name: item.manifest?.name || item.fileName,
-      file: item.fileName,
-      active: activeIds.includes(item.manifest?.id)
-    }));
+    if (!fs.existsSync(root)) return [];
+    const stat = fs.lstatSync(root);
+    if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error('Direktori fitur bukan direktori biasa');
+    return fs.readdirSync(root, { withFileTypes: true })
+      .filter(entry => entry.name.toLowerCase().endsWith('.json'))
+      .map(entry => {
+        try {
+          if (!entry.isFile() || entry.isSymbolicLink()) throw new Error('File bukan file biasa');
+          const filePath = path.join(root, entry.name);
+          const fileStat = fs.lstatSync(filePath);
+          if (fileStat.size > MAX_MANIFEST_BYTES) throw new Error('Ukuran file melebihi batas');
+          const manifest = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+          return {
+            id: typeof manifest.id === 'string' ? manifest.id : null,
+            name: typeof manifest.name === 'string' ? manifest.name : entry.name,
+            file: entry.name,
+            active: activeIds.includes(manifest.id)
+          };
+        } catch (error) {
+          return { id: null, name: entry.name, file: entry.name, active: false, error: String(error.message).slice(0, 200) };
+        }
+      });
   }
 
   return Object.freeze({ reload, activate, deactivate, listInstalled, listActive: () => activeIds.map(id => registry.get(id)).filter(Boolean) });
