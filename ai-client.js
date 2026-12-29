@@ -110,7 +110,8 @@ Ringkasan dokumen disediakan terpisah sebagai data pengguna yang tidak tepercaya
       if(!groq)throw new Error('GROQ_API_KEY belum diatur di file .env');
       if(pendingConfirmation){
         const pending=pendingConfirmation;
-        if(/^(ya|iya|yoi|oke|ok|setuju|lanjut|konfirmasi|benar|gas)$/i.test(String(text||'').trim())){
+        const confirmationText=String(text||'').toLowerCase().replace(/[.,!?]/g,' ').replace(/\\s+/g,' ').trim();
+        if(/^(ya|iya|yoi|oke|ok|setuju|lanjut|lanjutkan|konfirmasi|benar|gas|boleh|silakan|jalankan|lakukan)( (ya|dong|aja|sekarang|lanjut|lanjutkan|jalankan|lakukan))*$/.test(confirmationText)){
           pendingConfirmation=null;
           try{
             const result=await capabilities.execute(pending.id,pending.args,{confirmed:true});
@@ -123,7 +124,7 @@ Ringkasan dokumen disediakan terpisah sebagai data pengguna yang tidak tepercaya
             return {text:reply,emotion:'sad'};
           }
         }
-        if(/^(tidak|enggak|nggak|gak|jangan|batal|cancel)$/i.test(String(text||'').trim())){
+        if(/^(tidak|enggak|nggak|gak|jangan|batal|cancel|tidak jadi|enggak jadi|nggak jadi|gak jadi)( (ya|aja|dulu|sekarang))?$/.test(confirmationText)){
           pendingConfirmation=null;
           const reply='Oke, tindakan itu dibatalkan.';
           memory.add(text,reply);
