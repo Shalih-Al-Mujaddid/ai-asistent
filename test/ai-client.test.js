@@ -141,3 +141,36 @@ test('sends recent conversation history as separate user and assistant messages'
     fs.rmSync(dir,{recursive:true,force:true});
   }
 });
+
+test('limits oversized capability results before returning them to Groq',async()=>{
+  const dir=makeEnv('GROQ_API_KEY=test-key\\nAI_PROVIDER=groq\\n');
+  const originalFetch=global.fetch;
+  let requests=0;
+  global.fetch=async(url,options)=>{
+    requests++;
+    const body=JSON.parse(options.body);
+    if(requests===1)return mockResponse({choices:[{message:{role:'assistant',content:null,tool_calls:[{
+      id:'call-large',type:'function',function:{name:'large_result',arguments:'{}'}
+    }]}}]});
+    const toolMessage=body.messages.find(message=>message.role==='tool');
+    assert.ok(toolMessage);
+    const payload=JSON.parse(toolMessage.content);
+    assert.match(payload.result,/Hasil terlalu besar/);
+    return mockResponse({choices:[{message:{role:'assistant',content:'[neutral] Hasilnya terlalu besar untuk ditampilkan utuh.'}}]});
+  };
+  const registry={
+    list:()=>[{id:'large_result',name:'Hasil besar',description:'Menghasilkan data besar',parameters:{type:'object',properties:{},additionalProperties:false}}],
+    has:id=>id==='large_result',
+    get:()=>null,
+    execute:async()=>('x'.repeat(15000))
+  };
+  try{
+    ai.init(dir,makeMemory(),null,null,registry);
+    const result=await ai.ask({text:'ambil data'});
+    assert.match(result.text,/Hasilnya terlalu besar/);
+    assert.equal(requests,2);
+  }finally{
+    global.fetch=originalFetch;
+    fs.rmSync(dir,{recursive:true,force:true});
+  }
+});
