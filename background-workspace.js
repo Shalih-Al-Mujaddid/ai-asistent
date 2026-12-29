@@ -196,6 +196,7 @@ function createBackgroundWorkspace({
   }
 
   restore();
+  pump();
 
   function submitProposalCheck(proposalId) {
     if (closed) throw new Error('Background Workspace sudah ditutup');
