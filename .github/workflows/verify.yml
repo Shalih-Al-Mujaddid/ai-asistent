@@ -2,9 +2,14 @@ name: Verify Rey Desktop
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feature/**"]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: rey-verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
