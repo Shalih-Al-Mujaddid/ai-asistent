@@ -32,6 +32,7 @@ test('returns transcription text from Groq Whisper',async()=>{
   assert.equal(captured.url,'https://api.groq.com/openai/v1/audio/transcriptions');
   assert.equal(captured.options.headers.Authorization,'Bearer test-key');
   assert.ok(captured.options.body instanceof FormData);
+  assert.equal(captured.options.body.get('language'),null);
 });
 
 test('rejects missing keys and empty audio before network calls',async()=>{
