@@ -117,6 +117,7 @@ function createSafeInstaller({ agent, installRoot, backupRoot } = {}) {
     const transactionDir = path.join(backups, transactionId);
     fs.mkdirSync(transactionDir, { recursive: false });
     const records = [];
+    let preserveTransaction = false;
     try {
       for (const file of files) {
         const destination = targetFor(file.path, true);
@@ -161,14 +162,26 @@ function createSafeInstaller({ agent, installRoot, backupRoot } = {}) {
           written.push(record);
         }
       } catch (error) {
+        let restoreError = null;
         for (const record of written.reverse()) {
-          const destination = targetFor(record.path, true);
-          if (record.existed) {
-            const backup = fs.readFileSync(path.resolve(transactionDir, ...record.backupPath.split('/')));
-            atomicWrite(destination, backup, transactionId + '-restore');
-          } else {
-            fs.rmSync(destination, { force: true });
+          try {
+            const destination = targetFor(record.path, true);
+            if (record.existed) {
+              const backup = fs.readFileSync(path.resolve(transactionDir, ...record.backupPath.split('/')));
+              atomicWrite(destination, backup, transactionId + '-restore');
+            } else {
+              fs.rmSync(destination, { force: true });
+            }
+          } catch (failure) {
+            restoreError = failure;
           }
+        }
+        if (restoreError) {
+          preserveTransaction = true;
+          manifest.status = 'recovery_required';
+          manifest.error = String(restoreError.message).slice(0, 500);
+          fs.writeFileSync(path.join(transactionDir, 'manifest.json'), JSON.stringify(manifest, null, 2));
+          throw new Error('Pemasangan gagal dan pemulihan otomatis belum selesai. Backup dipertahankan: ' + restoreError.message);
         }
         throw error;
       }
@@ -184,7 +197,7 @@ function createSafeInstaller({ agent, installRoot, backupRoot } = {}) {
         files: records.map(record => record.path)
       };
     } catch (error) {
-      if (fs.existsSync(transactionDir)) fs.rmSync(transactionDir, { recursive: true, force: true });
+      if (!preserveTransaction && fs.existsSync(transactionDir)) fs.rmSync(transactionDir, { recursive: true, force: true });
       throw error;
     }
   }
