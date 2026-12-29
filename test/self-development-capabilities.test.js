@@ -153,7 +153,7 @@ test('rejects installation outside features directory and refuses rollback over 
   });
   await assert.rejects(
     registry.execute('install_feature_proposal',{id:proposal.id},{confirmed:true}),
-    /features\\//
+    /features\//
   );
   assert.equal(fs.existsSync(path.join(root,'installed-features','main.js')),false);
 
