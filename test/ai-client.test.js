@@ -212,7 +212,7 @@ test('routes a feature-building request through Groq into an isolated self-devel
     ai.init(dir,makeMemory(),null,null,registry);
     const result=await ai.ask({text:'Buatkan fitur kalkulator sederhana untuk Rey'});
     assert.equal(requests,2);
-    assert.match(result.text,/belum dipasang/);
+    assert.match(result.text,/belum dipasang/i);
     const proposals=agent.listProposals();
     assert.equal(proposals.length,1);
     assert.equal(proposals[0].status,'awaiting_review');
