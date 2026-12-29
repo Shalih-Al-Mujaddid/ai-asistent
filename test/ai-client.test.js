@@ -121,7 +121,7 @@ test('requires spoken confirmation before a sensitive capability runs',async()=>
 });
 
 test('sends recent conversation history as separate user and assistant messages',async()=>{
-  const dir=makeEnv('GROQ_API_KEY=test-key\\nAI_PROVIDER=groq\\n');
+  const dir=makeEnv('GROQ_API_KEY=test-key\nAI_PROVIDER=groq\n');
   const originalFetch=global.fetch;
   let sentMessages;
   global.fetch=async(url,options)=>{
