@@ -2,6 +2,8 @@ const {app,BrowserWindow,Tray,Menu,nativeImage,globalShortcut,ipcMain,screen,she
 const fs=require('fs'),path=require('path'),http=require('http');
 const media=require('./media-controller'),watcher=require('./screen-watcher'),memory=require('./memory-manager'),ai=require('./ai-client');
 const {createCapabilityRegistry}=require('./capability-registry');
+const {createSelfDevelopmentAgent}=require('./self-development-agent');
+const {registerSelfDevelopmentCapabilities}=require('./self-development-capabilities');
 let win,tray;
 const terminalPending=new Map();let terminalSeq=0;
 
@@ -97,6 +99,9 @@ api.capabilitiesGet=id=>capabilities.get(id);
 api.capabilitiesExecute=({id,args,confirmed}={})=>capabilities.execute(id,args,{confirmed:confirmed===true});
 app.whenReady().then(()=>{
   memory.init(path.join(app.getPath('userData'),'memory.json'));
+  const developmentWorkspace=path.join(app.getPath('userData'),'development-workspace');
+  const selfDevelopmentAgent=createSelfDevelopmentAgent({workspaceDir:developmentWorkspace});
+  registerSelfDevelopmentCapabilities(capabilities,selfDevelopmentAgent);
   ai.init(__dirname,memory,watcher,media,capabilities);
   const a=screen.getPrimaryDisplay().workArea;
   win=new BrowserWindow({...a,transparent:true,frame:false,alwaysOnTop:true,skipTaskbar:true,resizable:false,hasShadow:false,backgroundColor:'#00000000',
