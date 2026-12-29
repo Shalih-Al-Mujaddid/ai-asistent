@@ -1,0 +1,58 @@
+'use strict';
+
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const {createCapabilityRegistry}=require('../capability-registry');
+const {createSelfDevelopmentAgent}=require('../self-development-agent');
+const {registerSelfDevelopmentCapabilities}=require('../self-development-capabilities');
+
+test('registers safe proposal tools and stores generated files outside application source',async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'rey-self-dev-tools-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const registry=createCapabilityRegistry();
+  const agent=createSelfDevelopmentAgent({workspaceDir:root});
+  registerSelfDevelopmentCapabilities(registry,agent);
+
+  const result=await registry.execute('draft_feature_proposal',{
+    summary:'Add a sample tool',
+    files:[{path:'src/sample.js',content:'module.exports = true;\n'}]
+  });
+  assert.equal(result.status,'awaiting_review');
+  assert.equal(fs.existsSync(path.join(root,'proposals',result.id,'src','sample.js')),true);
+  assert.equal(fs.existsSync(path.join(root,'src','sample.js')),false);
+  assert.deepEqual(registry.list().map(item=>item.id),[
+    'draft_feature_proposal','list_feature_proposals','read_feature_proposal','discard_feature_proposal'
+  ]);
+});
+
+test('allows reading and listing proposals but requires confirmation to discard',async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'rey-self-dev-review-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const registry=createCapabilityRegistry();
+  const agent=createSelfDevelopmentAgent({workspaceDir:root});
+  registerSelfDevelopmentCapabilities(registry,agent);
+  const proposal=await registry.execute('draft_feature_proposal',{
+    summary:'A proposal',
+    files:[{path:'feature.js',content:'const safe = true;\n'}]
+  });
+  assert.equal((await registry.execute('list_feature_proposals',{})).length,1);
+  assert.equal((await registry.execute('read_feature_proposal',{id:proposal.id})).files[0].content,'const safe = true;\n');
+  await assert.rejects(registry.execute('discard_feature_proposal',{id:proposal.id}),error=>error.code==='CONFIRMATION_REQUIRED');
+  assert.notEqual(agent.getProposal(proposal.id),null);
+  assert.equal(await registry.execute('discard_feature_proposal',{id:proposal.id},{confirmed:true}),true);
+  assert.equal(agent.getProposal(proposal.id),null);
+});
+
+test('rejects invalid proposal payloads before writing files',async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'rey-self-dev-invalid-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const registry=createCapabilityRegistry();
+  const agent=createSelfDevelopmentAgent({workspaceDir:root});
+  registerSelfDevelopmentCapabilities(registry,agent);
+  await assert.rejects(registry.execute('draft_feature_proposal',{summary:'Bad',files:[{path:'../escape.js',content:'x'}]}));
+  await assert.rejects(registry.execute('draft_feature_proposal',{summary:'Bad',files:[{path:'a.js',content:'x',extra:true}]}),/tidak dikenal/);
+  assert.deepEqual(agent.listProposals(),[]);
+});
