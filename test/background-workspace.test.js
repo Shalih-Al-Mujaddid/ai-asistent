@@ -45,3 +45,31 @@ test('rejects unknown proposals and returns isolated job status', t => {
   assert.throws(() => workspace.submitProposalCheck('missing-proposal'), /tidak ditemukan/);
   assert.equal(workspace.getJob('00000000-0000-0000-0000-000000000000'), null);
 });
+
+
+test('persists completed job history across workspace restarts without storing proposal source in the job index', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rey-background-persistence-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const storePath = path.join(root, 'background-jobs.json');
+  const agent = createSelfDevelopmentAgent({ workspaceDir: path.join(root, 'proposals') });
+  const proposal = agent.stageProposal({
+    summary: 'Persistent job fixture',
+    files: [{ path: 'features/persist.js', content: 'module.exports = true;\\n' }]
+  });
+  const first = createBackgroundWorkspace({ agent, storePath });
+  const submitted = first.submitProposalCheck(proposal.id);
+  let job = first.getJob(submitted.jobId);
+  for (let attempt = 0; attempt < 100 && job.status !== 'completed' && job.status !== 'failed'; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    job = first.getJob(submitted.jobId);
+  }
+  assert.equal(job.status, 'completed', job.error || 'worker did not complete');
+  first.close();
+
+  const persisted = fs.readFileSync(storePath, 'utf8');
+  assert.equal(persisted.includes('module.exports = true'), false);
+  const second = createBackgroundWorkspace({ agent, storePath });
+  t.after(() => second.close());
+  assert.equal(second.getJob(submitted.jobId).status, 'completed');
+  assert.equal(second.listJobs()[0].id, submitted.jobId);
+});
