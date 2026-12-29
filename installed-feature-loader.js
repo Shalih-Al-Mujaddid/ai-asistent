@@ -38,6 +38,7 @@ function createInstalledFeatureLoader({ registry, featuresDir, statePath } = {})
   const root = path.resolve(featuresDir);
   const activationFile = path.resolve(statePath);
   let activeIds = [];
+  let activeHandlers = [];
 
   function readState() {
     if (!fs.existsSync(activationFile)) return [];
@@ -187,7 +188,7 @@ function createInstalledFeatureLoader({ registry, featuresDir, statePath } = {})
   function apply(ids) {
     const nextHandlers = buildHandlers(ids);
     const previousIds = [...activeIds];
-    const previousHandlers = buildHandlers(previousIds);
+    const previousHandlers = [...activeHandlers];
     const registered = [];
     for (const id of previousIds) registry.unregisterDynamic(id);
     try {
@@ -199,9 +200,11 @@ function createInstalledFeatureLoader({ registry, featuresDir, statePath } = {})
       for (const id of registered) registry.unregisterDynamic(id);
       for (const item of previousHandlers) registry.registerDynamic(item.definition, item.handler);
       activeIds = previousIds;
+      activeHandlers = previousHandlers;
       throw error;
     }
     activeIds = registered;
+    activeHandlers = nextHandlers;
     return { status: 'activated', count: activeIds.length, features: activeIds.map(id => registry.get(id)) };
   }
 
