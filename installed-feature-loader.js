@@ -10,8 +10,7 @@ const EMPTY_SCHEMA = { type: 'object', properties: {}, additionalProperties: fal
 
 function sampleFor(schema) {
   if (schema.type === 'string') return schema.enum?.[0] ?? 'x'.repeat(Math.max(1, schema.minLength || 1));
-  if (schema.type === 'number') return schema.minimum ?? 0;
-  if (schema.type === 'integer') return schema.minimum ?? 0;
+  if (schema.type === 'number' || schema.type === 'integer') return schema.minimum ?? 0;
   if (schema.type === 'boolean') return false;
   if (schema.type === 'array') return Array.from({ length: schema.minItems || 0 }, () => sampleFor(schema.items));
   if (schema.type === 'object') {
@@ -22,15 +21,41 @@ function sampleFor(schema) {
   throw new TypeError('Tipe schema input tidak didukung');
 }
 
-function createInstalledFeatureLoader({ registry, featuresDir } = {}) {
+function createInstalledFeatureLoader({ registry, featuresDir, statePath } = {}) {
   if (!registry || typeof registry.registerDynamic !== 'function' ||
       typeof registry.unregisterDynamic !== 'function' || typeof registry.validate !== 'function') {
     throw new TypeError('Capability Registry tidak mendukung fitur dinamis');
   }
   if (typeof featuresDir !== 'string' || !featuresDir.trim()) throw new TypeError('Direktori fitur wajib diisi');
+  if (typeof statePath !== 'string' || !statePath.trim()) throw new TypeError('Lokasi status aktivasi wajib diisi');
 
   const root = path.resolve(featuresDir);
+  const activationFile = path.resolve(statePath);
   let activeIds = [];
+
+  function readState() {
+    if (!fs.existsSync(activationFile)) return [];
+    const stat = fs.lstatSync(activationFile);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 8192) throw new Error('File status aktivasi tidak aman');
+    const state = JSON.parse(fs.readFileSync(activationFile, 'utf8'));
+    if (state.version !== 1 || !Array.isArray(state.active) || state.active.length > MAX_FEATURES ||
+        state.active.some(id => typeof id !== 'string' || !/^custom_[a-z0-9_]{2,56}$/.test(id)) ||
+        new Set(state.active).size !== state.active.length) {
+      throw new Error('File status aktivasi tidak valid');
+    }
+    return state.active;
+  }
+
+  function writeState(ids) {
+    fs.mkdirSync(path.dirname(activationFile), { recursive: true });
+    const temporary = activationFile + '.tmp-' + process.pid;
+    try {
+      fs.writeFileSync(temporary, JSON.stringify({ version: 1, active: ids }, null, 2), { encoding: 'utf8', flag: 'w', mode: 0o600 });
+      fs.renameSync(temporary, activationFile);
+    } finally {
+      if (fs.existsSync(temporary)) fs.rmSync(temporary, { force: true });
+    }
+  }
 
   function readManifests() {
     if (!fs.existsSync(root)) return [];
@@ -40,7 +65,6 @@ function createInstalledFeatureLoader({ registry, featuresDir } = {}) {
     const jsonFiles = entries.filter(entry => entry.name.toLowerCase().endsWith('.json'));
     if (jsonFiles.length > MAX_FEATURES) throw new Error('Jumlah fitur terpasang melebihi batas');
     const manifests = [];
-
     for (const entry of jsonFiles) {
       if (!entry.isFile() || entry.isSymbolicLink() || !/^[a-z0-9][a-z0-9_-]{0,55}\.json$/i.test(entry.name)) {
         throw new Error('File fitur tidak aman: ' + entry.name);
@@ -50,8 +74,7 @@ function createInstalledFeatureLoader({ registry, featuresDir } = {}) {
       if (!stat.isFile() || stat.isSymbolicLink() || stat.size > MAX_MANIFEST_BYTES) {
         throw new Error('Ukuran atau tipe file fitur tidak diizinkan: ' + entry.name);
       }
-      const manifest = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-      manifests.push({ fileName: entry.name, manifest });
+      manifests.push({ fileName: entry.name, manifest: JSON.parse(fs.readFileSync(filePath, 'utf8')) });
     }
     return manifests;
   }
@@ -68,7 +91,8 @@ function createInstalledFeatureLoader({ registry, featuresDir } = {}) {
     if (!Array.isArray(manifest.steps) || manifest.steps.length < 1 || manifest.steps.length > MAX_STEPS) throw new Error('Jumlah langkah fitur tidak valid: ' + fileName);
 
     const parameters = manifest.parameters || EMPTY_SCHEMA;
-    if (parameters.type !== 'object' || !parameters.properties || typeof parameters.properties !== 'object' || Array.isArray(parameters.properties) || parameters.additionalProperties !== false) {
+    if (parameters.type !== 'object' || !parameters.properties || typeof parameters.properties !== 'object' ||
+        Array.isArray(parameters.properties) || parameters.additionalProperties !== false) {
       throw new Error('Schema parameter fitur harus berupa object dengan additionalProperties=false: ' + fileName);
     }
     const steps = manifest.steps.map((step, index) => {
@@ -113,22 +137,27 @@ function createInstalledFeatureLoader({ registry, featuresDir } = {}) {
     };
   }
 
-  function reload() {
-    const prepared = readManifests().map(prepare);
-    const ids = prepared.map(item => item.definition.id);
+  function buildHandlers(ids) {
+    const raw = readManifests();
+    const prepared = raw.map(prepare);
+    const byId = new Map(prepared.map(item => [item.definition.id, item]));
+    const selected = ids.map(id => {
+      const item = byId.get(id);
+      if (!item) throw new Error('Fitur yang diaktifkan tidak ditemukan: ' + id);
+      return item;
+    });
     if (new Set(ids).size !== ids.length) throw new Error('ID fitur dinamis duplikat');
     for (const id of ids) {
       if (registry.has(id) && !activeIds.includes(id)) throw new Error('ID fitur bertabrakan dengan kemampuan lain: ' + id);
     }
-
-    const nextHandlers = prepared.map(item => ({
+    return selected.map(item => ({
       definition: item.definition,
       handler: async (args, context) => {
         const results = [];
         for (const step of item.steps) {
           const mappedArgs = {};
           for (const [key, value] of Object.entries(step.arguments)) {
-            if (value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 1 && typeof value.$input === 'string') {
+            if (value && typeof value === 'object' && !Array.isArray(value) && Object.hasOwn(value, '$input')) {
               if (!Object.hasOwn(args, value.$input)) throw new Error('Input fitur tidak tersedia: ' + value.$input);
               mappedArgs[key] = args[value.$input];
             } else {
@@ -141,9 +170,12 @@ function createInstalledFeatureLoader({ registry, featuresDir } = {}) {
         return { feature: item.definition.id, completedSteps: results.length, results };
       }
     }));
+  }
 
-    for (const id of activeIds) registry.unregisterDynamic(id);
+  function apply(ids) {
+    const nextHandlers = buildHandlers(ids);
     const registered = [];
+    for (const id of activeIds) registry.unregisterDynamic(id);
     try {
       for (const item of nextHandlers) {
         registry.registerDynamic(item.definition, item.handler);
@@ -151,16 +183,54 @@ function createInstalledFeatureLoader({ registry, featuresDir } = {}) {
       }
     } catch (error) {
       for (const id of registered) registry.unregisterDynamic(id);
+      activeIds = [];
       throw error;
     }
     activeIds = registered;
     return { status: 'activated', count: activeIds.length, features: activeIds.map(id => registry.get(id)) };
   }
 
-  return Object.freeze({
-    reload,
-    list: () => activeIds.map(id => registry.get(id)).filter(Boolean)
-  });
+  function reload() {
+    const desired = readState();
+    const available = new Set(readManifests().map(item => item.manifest?.id).filter(id => typeof id === 'string'));
+    const validIds = desired.filter(id => available.has(id));
+    const result = apply(validIds);
+    if (validIds.length !== desired.length) writeState(validIds);
+    return { ...result, removedMissing: desired.length - validIds.length };
+  }
+
+  function activate(featureId) {
+    if (typeof featureId !== 'string' || !/^custom_[a-z0-9_]{2,56}$/.test(featureId)) throw new TypeError('ID fitur tidak valid');
+    const desired = readState();
+    if (!desired.includes(featureId)) desired.push(featureId);
+    if (desired.length > MAX_FEATURES) throw new Error('Jumlah fitur aktif melebihi batas');
+    const result = apply(desired);
+    try {
+      writeState(desired);
+      return result;
+    } catch (error) {
+      apply(readState());
+      throw new Error('Fitur gagal diaktifkan karena status tidak dapat disimpan: ' + error.message);
+    }
+  }
+
+  function deactivate(featureId) {
+    const desired = readState().filter(id => id !== featureId);
+    const result = apply(desired);
+    writeState(desired);
+    return { ...result, deactivated: featureId };
+  }
+
+  function listInstalled() {
+    return readManifests().map(item => ({
+      id: item.manifest?.id || null,
+      name: item.manifest?.name || item.fileName,
+      file: item.fileName,
+      active: activeIds.includes(item.manifest?.id)
+    }));
+  }
+
+  return Object.freeze({ reload, activate, deactivate, listInstalled, listActive: () => activeIds.map(id => registry.get(id)).filter(Boolean) });
 }
 
 module.exports = { createInstalledFeatureLoader };
