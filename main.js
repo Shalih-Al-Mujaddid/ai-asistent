@@ -5,6 +5,7 @@ const {createCapabilityRegistry}=require('./capability-registry');
 const {createSelfDevelopmentAgent}=require('./self-development-agent');
 const {registerSelfDevelopmentCapabilities}=require('./self-development-capabilities');
 const {createBackgroundWorkspace}=require('./background-workspace');
+const {createInstalledFeatureLoader}=require('./installed-feature-loader');
 let win,tray;
 const terminalPending=new Map();let terminalSeq=0;
 
@@ -103,11 +104,15 @@ app.whenReady().then(()=>{
   const developmentWorkspace=path.join(app.getPath('userData'),'development-workspace');
   const selfDevelopmentAgent=createSelfDevelopmentAgent({workspaceDir:developmentWorkspace});
   const backgroundWorkspace=createBackgroundWorkspace({agent:selfDevelopmentAgent,maxQueuedJobs:20,timeoutMs:10000,storePath:path.join(developmentWorkspace,'background-jobs.json')});
+  const installedFeaturesRoot=path.join(app.getPath('userData'),'installed-features');
+  const featureLoader=createInstalledFeatureLoader({registry:capabilities,featuresDir:path.join(installedFeaturesRoot,'features'),statePath:path.join(installedFeaturesRoot,'active-features.json')});
   registerSelfDevelopmentCapabilities(capabilities,selfDevelopmentAgent,{
     backgroundWorkspace,
-    installRoot:path.join(app.getPath('userData'),'installed-features'),
+    featureLoader,
+    installRoot:installedFeaturesRoot,
     backupRoot:path.join(app.getPath('userData'),'feature-install-backups')
   });
+  try{featureLoader.reload();}catch(error){console.error('Fitur terpasang gagal dimuat:',error.message);}
   ai.init(__dirname,memory,watcher,media,capabilities);
   const a=screen.getPrimaryDisplay().workArea;
   win=new BrowserWindow({...a,transparent:true,frame:false,alwaysOnTop:true,skipTaskbar:true,resizable:false,hasShadow:false,backgroundColor:'#00000000',
