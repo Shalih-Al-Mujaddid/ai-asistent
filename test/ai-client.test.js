@@ -179,7 +179,7 @@ test('limits oversized capability results before returning them to Groq',async()
 });
 
 
-test('routes a feature-building request through Groq into an isolated self-development proposal',async t=>{
+test('routes a feature-building request through Groq, stages it and runs safe syntax checks',async t=>{
   const dir=makeEnv('GROQ_API_KEY=test-key\\nAI_PROVIDER=groq\\n');
   const workspace=fs.mkdtempSync(path.join(os.tmpdir(),'rey-ai-self-dev-'));
   t.after(()=>{fs.rmSync(dir,{recursive:true,force:true});fs.rmSync(workspace,{recursive:true,force:true});});
@@ -194,7 +194,7 @@ test('routes a feature-building request through Groq into an isolated self-devel
     if(requests===1){
       const prompt=body.messages[0].content;
       assert.match(prompt,/PENGEMBANGAN DIRI REY/);
-      assert.match(prompt,/Gunakan tool draft_feature_proposal/);
+      assert.match(prompt,/check_feature_proposal/);
       assert.ok(body.tools.some(tool=>tool.function.name==='draft_feature_proposal'));
       return mockResponse({choices:[{message:{role:'assistant',content:null,tool_calls:[{
         id:'call-draft-proposal',type:'function',function:{name:'draft_feature_proposal',arguments:JSON.stringify({
@@ -203,16 +203,25 @@ test('routes a feature-building request through Groq into an isolated self-devel
         })}
       }]}}]});
     }
-    const toolMessage=body.messages.find(message=>message.role==='tool'&&message.tool_call_id==='call-draft-proposal');
-    assert.ok(toolMessage);
-    assert.match(toolMessage.content,/awaiting_review/);
-    return mockResponse({choices:[{message:{role:'assistant',content:'[happy] Proposal kalkulator sudah kusimpan untuk ditinjau. Belum dipasang ke aplikasi.'}}]});
+    if(requests===2){
+      const proposal=agent.listProposals()[0];
+      assert.ok(proposal);
+      assert.ok(body.messages.some(message=>message.role==='tool'&&message.tool_call_id==='call-draft-proposal'));
+      assert.ok(body.tools.some(tool=>tool.function.name==='check_feature_proposal'));
+      return mockResponse({choices:[{message:{role:'assistant',content:null,tool_calls:[{
+        id:'call-check-proposal',type:'function',function:{name:'check_feature_proposal',arguments:JSON.stringify({id:proposal.id})}
+      }]}}]});
+    }
+    const checkMessage=body.messages.find(message=>message.role==='tool'&&message.tool_call_id==='call-check-proposal');
+    assert.ok(checkMessage);
+    assert.match(checkMessage.content,/"status":"passed"/);
+    return mockResponse({choices:[{message:{role:'assistant',content:'[happy] Proposal kalkulator sudah kusimpan dan pemeriksaan sintaks lulus. Belum dipasang ke aplikasi.'}}]});
   };
   try{
     ai.init(dir,makeMemory(),null,null,registry);
     const result=await ai.ask({text:'Buatkan fitur kalkulator sederhana untuk Rey'});
-    assert.equal(requests,2);
-    assert.match(result.text,/belum dipasang/i);
+    assert.equal(requests,3);
+    assert.match(result.text,/pemeriksaan sintaks lulus/i);
     const proposals=agent.listProposals();
     assert.equal(proposals.length,1);
     assert.equal(proposals[0].status,'awaiting_review');
