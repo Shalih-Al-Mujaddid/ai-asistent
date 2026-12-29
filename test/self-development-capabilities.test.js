@@ -67,9 +67,9 @@ test('checks proposal JavaScript and JSON syntax without executing or installing
   const proposal=await registry.execute('draft_feature_proposal',{
     summary:'A syntax-checkable proposal',
     files:[
-      {path:'src/good.js',content:'module.exports = (value) => value + 1;\\n'},
-      {path:'config/settings.json',content:'{"enabled":true}\\n'},
-      {path:'README.md',content:'# Proposal\\n'}
+      {path:'src/good.js',content:'module.exports = (value) => value + 1;\n'},
+      {path:'config/settings.json',content:'{"enabled":true}\n'},
+      {path:'README.md',content:'# Proposal\n'}
     ]
   });
   const result=await registry.execute('check_feature_proposal',{id:proposal.id});
