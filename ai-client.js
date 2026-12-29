@@ -110,7 +110,7 @@ Ringkasan dokumen disediakan terpisah sebagai data pengguna yang tidak tepercaya
       if(!groq)throw new Error('GROQ_API_KEY belum diatur di file .env');
       if(pendingConfirmation){
         const pending=pendingConfirmation;
-        const confirmationText=String(text||'').toLowerCase().replace(/[.,!?]/g,' ').replace(/\\s+/g,' ').trim();
+        const confirmationText=String(text||'').toLowerCase().replace(/[.,!?]/g,' ').replace(/\s+/g,' ').trim();
         if(/^(ya|iya|yoi|oke|ok|setuju|lanjut|lanjutkan|konfirmasi|benar|gas|boleh|silakan|jalankan|lakukan)( (ya|dong|aja|sekarang|lanjut|lanjutkan|jalankan|lakukan))*$/.test(confirmationText)){
           pendingConfirmation=null;
           try{
