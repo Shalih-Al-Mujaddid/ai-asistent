@@ -6,7 +6,8 @@ const $=id=>document.getElementById(id),call=(n,a)=>window.rey.call(n,a),sleep=m
 const pick=a=>a[Math.random()*a.length|0],night=()=>{const h=new Date().getHours();return h>=23||h<5;};
 
 const gl=new THREE.WebGLRenderer({canvas:$('c'),alpha:true,antialias:false,powerPreference:'low-power'});
-gl.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));gl.setSize(innerWidth,innerHeight);
+// Batasi resolusi internal ke 1x agar GPU laptop kelas ringan tidak bekerja berlebihan.
+gl.setPixelRatio(Math.min(window.devicePixelRatio||1,1));gl.setSize(innerWidth,innerHeight);
 addEventListener('resize',()=>{gl.setSize(innerWidth,innerHeight);cam.left=0;cam.right=innerWidth;cam.top=innerHeight;cam.bottom=0;cam.updateProjectionMatrix();});
 const scene=new THREE.Scene(),cam=new THREE.OrthographicCamera(0,innerWidth,innerHeight,0,-2000,2000);
 cam.position.z=1000;
@@ -265,9 +266,14 @@ addEventListener('mouseup',()=>{if(drag&&drag.moved<6)touch(drag.part);drag=null
 
 // ---- render ----
 const clock=new THREE.Clock();let blinkAt=3;
-function frame(){
+// Batasi update animasi dan render ke 30 FPS; RAF tetap dipakai agar gerak tetap halus.
+const FRAME_INTERVAL=1000/30;
+let lastFrameAt=0;
+function frame(timestamp=0){
   requestAnimationFrame(frame);
   if(hidden)return;
+  if(timestamp-lastFrameAt<FRAME_INTERVAL)return;
+  lastFrameAt=timestamp;
   const dt=clock.getDelta(),t=clock.elapsedTime,n=now();
   const bored=Date.now()-lastTalk>120000,sleepy=bored&&night();
   if(bored&&!night()&&n>yawnUntil+40000)yawnUntil=n+2500;
