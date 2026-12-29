@@ -18,6 +18,7 @@ test('sends chat completions to Groq with allowlisted local tools',async()=>{
   assert.equal(captured.options.headers.Authorization,'Bearer test-key');
   const body=JSON.parse(captured.options.body);
   assert.equal(body.model,'test-model');
+  assert.equal(body.max_completion_tokens,1200);
   assert.equal(body.tools[0].function.name,'open_app');
   assert.equal(body.parallel_tool_calls,false);
 });
