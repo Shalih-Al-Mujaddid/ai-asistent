@@ -200,3 +200,27 @@ test('rejects internal development tools and unsafe regular expressions in gener
   }));
   assert.throws(() => f.loader.activate('custom_regex'), /Pattern regex tidak diizinkan/);
 });
+
+
+test('hot reload swaps an active declarative workflow without restarting the app', async t => {
+  const f = fixture(t);
+  const file = path.join(f.root, 'open_site.json');
+  const manifest = url => ({
+    version: 1,
+    id: 'custom_open_site',
+    name: 'Buka situs',
+    description: 'Membuka situs yang telah ditentukan.',
+    steps: [{ capability: 'open_test_url', arguments: { url } }]
+  });
+  fs.writeFileSync(file, JSON.stringify(manifest('https://first.example')));
+  f.loader.activate('custom_open_site');
+  await f.registry.execute('custom_open_site', {});
+  assert.equal(f.calls[0].url, 'https://first.example');
+
+  fs.writeFileSync(file, JSON.stringify(manifest('https://second.example')));
+  await f.registry.execute('custom_open_site', {});
+  assert.equal(f.calls[1].url, 'https://first.example');
+  f.loader.reload();
+  await f.registry.execute('custom_open_site', {});
+  assert.equal(f.calls[2].url, 'https://second.example');
+});
