@@ -6,6 +6,7 @@ const {createSelfDevelopmentAgent}=require('./self-development-agent');
 const {registerSelfDevelopmentCapabilities}=require('./self-development-capabilities');
 const {createBackgroundWorkspace}=require('./background-workspace');
 const {createInstalledFeatureLoader}=require('./installed-feature-loader');
+const {createExternalUrlOpener}=require('./external-url');
 let win,tray;
 const terminalPending=new Map();let terminalSeq=0;
 
@@ -53,6 +54,7 @@ async function tts({text}){
 const assets=path.join(__dirname,'assets');
 const api={
   tts,
+  openExternal:createExternalUrlOpener(shell,['vlycsfiqhhjvuahugwvk.supabase.co']),
   models:()=>fs.readdirSync(assets).filter(f=>/\.vrm$/i.test(f)).sort(),
   model:n=>fs.readFileSync(path.join(assets,path.basename(n))),
   memory:()=>memory.load(),
