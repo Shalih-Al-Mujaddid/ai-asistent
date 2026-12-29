@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node start.js",
     "control": "node terminal-control.js",
-    "check": "node --check groq-client.js && node --check capability-registry.js && node --check self-development-runner.js && node --check self-development-installer.js && node --check background-workspace.js && node --check background-workspace-worker.js && node --check self-development-capabilities.js && node --check main.js && node --check media-controller.js && node --check ai-client.js && node --input-type=module --check < command-handler.js && node --input-type=module --check < renderer.js && node --check memory-manager.js && node --check start.js",
+    "check": "node --check groq-client.js && node --check capability-registry.js && node --check self-development-runner.js && node --check self-development-installer.js && node --check background-workspace.js && node --check installed-feature-loader.js && node --check background-workspace-worker.js && node --check self-development-capabilities.js && node --check main.js && node --check media-controller.js && node --check ai-client.js && node --input-type=module --check < command-handler.js && node --input-type=module --check < renderer.js && node --check memory-manager.js && node --check start.js",
     "test": "node --test",
     "verify": "npm run check && npm test"
   },
