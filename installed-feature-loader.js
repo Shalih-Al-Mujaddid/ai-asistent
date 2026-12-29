@@ -31,7 +31,7 @@ function validateDeclarativeSchema(schema, depth = 0) {
   if (!schema || typeof schema !== 'object' || Array.isArray(schema) || depth > 6) throw new Error('Schema fitur deklaratif tidak valid atau terlalu dalam');
   if (schema.pattern !== undefined) throw new Error('Pattern regex tidak diizinkan pada schema fitur buatan AI');
   if ((schema.minLength ?? 0) > 4096 || (schema.maxLength ?? 4096) > 4096) throw new Error('Batas panjang input fitur maksimal 4096 karakter');
-  if ((schema.maxItems ?? 0) > 20) throw new Error('Daftar input fitur maksimal 20 item');
+  if ((schema.minItems ?? 0) > 20 || (schema.maxItems ?? 0) > 20) throw new Error('Daftar input fitur maksimal 20 item');
   if (schema.type === 'object') {
     const properties = schema.properties || {};
     if (Object.keys(properties).length > 32) throw new Error('Schema fitur maksimal 32 parameter per objek');
