@@ -98,7 +98,7 @@ app.whenReady().then(()=>{
   ai.init(__dirname,memory,watcher,media);
   const a=screen.getPrimaryDisplay().workArea;
   win=new BrowserWindow({...a,transparent:true,frame:false,alwaysOnTop:true,skipTaskbar:true,resizable:false,hasShadow:false,backgroundColor:'#00000000',
-    webPreferences:{preload:path.join(__dirname,'preload.js'),backgroundThrottling:false}});
+    webPreferences:{preload:path.join(__dirname,'preload.js'),backgroundThrottling:true}});
   win.setAlwaysOnTop(true,'screen-saver');
   win.setIgnoreMouseEvents(false); // Login panel must receive real mouse clicks.
   win.webContents.session.setPermissionRequestHandler((w,p,cb)=>cb(p==='media'));
