@@ -78,7 +78,7 @@ module.exports={
       transcriptionModel:env.GROQ_STT_MODEL||env.GROQ_TRANSCRIPTION_MODEL||'whisper-large-v3-turbo'
     }):null;
   },
-  transcribe:data=>providerMode==='groq'?(groq?groq.transcribe(data):Promise.reject(new Error('GROQ_API_KEY belum diatur di file .env'))):gemini([{inlineData:{mimeType:'audio/wav',data}},{text:'Transkripsikan seluruh ucapan ini secara akurat dalam bahasa apa pun yang terdengar. Pertahankan bahasa asli, nama, istilah, slang, singkatan, dan campuran beberapa bahasa. Jangan menerjemahkan atau merapikan kalimat. Tidak diperlukan kata pemicu atau sapaan khusus. Balas hanya teks yang benar-benar terdengar; jika tidak ada ucapan yang jelas, balas kosong.'}]),
+  transcribe:data=>providerMode==='groq'?(groq?groq.transcribe(data):Promise.reject(new Error('GROQ_API_KEY belum diatur di file .env'))):providerMode==='gemini'?gemini([{inlineData:{mimeType:'audio/wav',data}},{text:'Transkripsikan seluruh ucapan ini secara akurat dalam bahasa apa pun yang terdengar. Pertahankan bahasa asli, nama, istilah, slang, singkatan, dan campuran beberapa bahasa. Jangan menerjemahkan atau merapikan kalimat. Tidak diperlukan kata pemicu atau sapaan khusus. Balas hanya teks yang benar-benar terdengar; jika tidak ada ucapan yang jelas, balas kosong.'}]):Promise.reject(new Error('AI_PROVIDER harus diisi groq atau gemini')),
   async ask({text,proactive}){
     const {history,facts,documents=[]}=memory.load();
     const parts=[{text:proactive?'(Sapa pengguna duluan, singkat dan lembut.)':text}];
