@@ -8,6 +8,20 @@ const MAX_MANIFEST_BYTES = 32 * 1024;
 const MAX_STEPS = 10;
 const EMPTY_SCHEMA = { type: 'object', properties: {}, additionalProperties: false };
 
+function sampleFor(schema) {
+  if (schema.type === 'string') return schema.enum?.[0] ?? 'x'.repeat(Math.max(1, schema.minLength || 1));
+  if (schema.type === 'number') return schema.minimum ?? 0;
+  if (schema.type === 'integer') return schema.minimum ?? 0;
+  if (schema.type === 'boolean') return false;
+  if (schema.type === 'array') return Array.from({ length: schema.minItems || 0 }, () => sampleFor(schema.items));
+  if (schema.type === 'object') {
+    const value = {};
+    for (const key of schema.required || []) value[key] = sampleFor(schema.properties?.[key] || {});
+    return value;
+  }
+  throw new TypeError('Tipe schema input tidak didukung');
+}
+
 function createInstalledFeatureLoader({ registry, featuresDir } = {}) {
   if (!registry || typeof registry.registerDynamic !== 'function' ||
       typeof registry.unregisterDynamic !== 'function' || typeof registry.validate !== 'function') {
@@ -66,7 +80,24 @@ function createInstalledFeatureLoader({ registry, featuresDir } = {}) {
       if (step.capability.startsWith('custom_')) throw new Error('Fitur dinamis tidak boleh memanggil fitur dinamis lain');
       const definition = registry.get(step.capability);
       if (!definition) throw new Error('Kemampuan dasar tidak ditemukan: ' + step.capability);
-      registry.validate(step.capability, step.arguments);
+      const validationArguments = {};
+      for (const [key, value] of Object.entries(step.arguments)) {
+        if (value && typeof value === 'object' && !Array.isArray(value) && Object.hasOwn(value, '$input')) {
+          if (Object.keys(value).length !== 1 || typeof value.$input !== 'string' ||
+              !Object.hasOwn(parameters.properties, value.$input)) {
+            throw new Error('Referensi input fitur tidak valid: ' + value.$input);
+          }
+          const targetSchema = definition.parameters.properties?.[key];
+          const inputSchema = parameters.properties[value.$input];
+          if (!targetSchema || targetSchema.type !== inputSchema.type) {
+            throw new Error('Tipe input fitur tidak cocok untuk parameter ' + key);
+          }
+          validationArguments[key] = sampleFor(inputSchema);
+        } else {
+          validationArguments[key] = value;
+        }
+      }
+      registry.validate(step.capability, validationArguments);
       return { capability: step.capability, arguments: JSON.parse(JSON.stringify(step.arguments)), definition };
     });
     const requiresConfirmation = steps.some(step => step.definition.requiresConfirmation || step.definition.permission !== 'none');
