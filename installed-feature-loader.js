@@ -186,8 +186,10 @@ function createInstalledFeatureLoader({ registry, featuresDir, statePath } = {})
 
   function apply(ids) {
     const nextHandlers = buildHandlers(ids);
+    const previousIds = [...activeIds];
+    const previousHandlers = buildHandlers(previousIds);
     const registered = [];
-    for (const id of activeIds) registry.unregisterDynamic(id);
+    for (const id of previousIds) registry.unregisterDynamic(id);
     try {
       for (const item of nextHandlers) {
         registry.registerDynamic(item.definition, item.handler);
@@ -195,7 +197,8 @@ function createInstalledFeatureLoader({ registry, featuresDir, statePath } = {})
       }
     } catch (error) {
       for (const id of registered) registry.unregisterDynamic(id);
-      activeIds = [];
+      for (const item of previousHandlers) registry.registerDynamic(item.definition, item.handler);
+      activeIds = previousIds;
       throw error;
     }
     activeIds = registered;
