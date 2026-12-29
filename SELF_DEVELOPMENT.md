@@ -8,7 +8,7 @@
 4. The worker is a separate Node/Electron child process. It checks JavaScript syntax with node --check and JSON with JSON.parse; it never evaluates proposal code. Markdown, HTML, and CSS are reported as skipped.
 5. Job state and results are persisted to userData/development-workspace/background-jobs.json. Queued/running jobs are re-queued on the next app start. History is bounded.
 6. The safe installer requires confirmation and writes only under userData/installed-features/features/. It creates a transaction backup, writes atomically, and supports guarded rollback.
-7. Installed files are inert. They are not loaded by the running app, registered as capabilities, or activated.
+7. Installed files remain inactive until the user separately approves activation. Only JSON manifests are loadable; they can call existing trusted capabilities through a fixed declarative workflow. JavaScript files remain inert.
 
 ## Cloud verification
 
@@ -26,13 +26,13 @@ This is cloud CI for committed repository code. It is NOT yet a cloud execution 
 - Never automatically modify the main application, security policy, credential store, or permission system.
 - Do not auto-merge changes into main.
 
-## What remains before autonomous feature activation
+## What remains before broader autonomous development
 
 1. Authenticated private cloud workspace for proposal source transfer and isolated behavioral/security tests.
 2. Test authoring and coverage requirements for each proposal, including negative and regression cases.
-3. A declarative capability manifest and trusted runtime adapters; generated code must not receive direct access to Electron or unrestricted Node APIs.
-4. Dynamic registration with permission/risk classification, duplicate detection, schema validation, and user approval for privileged capabilities.
-5. Health checks, versioned activation, atomic switch-over, rollback, and crash recovery.
+3. Broader declarative workflow support, stronger manifest schema validation, and coverage for complex input mappings.
+4. Authenticated private cloud execution for behavioral/security tests before allowing proposals to contain executable source.
+5. Health checks, versioned activation, atomic switch-over, rollback, and crash recovery for any future trusted native adapters.
 6. End-to-end tests on a real Windows desktop for microphone, audio output, VRM rendering, browser control, and Windows automation.
 
 A green GitHub Actions run means the checked-in application passed its automated repository tests on the listed CI operating systems. It does not prove real microphone/audio/device behavior or that arbitrary proposed features are safe.
