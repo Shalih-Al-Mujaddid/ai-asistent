@@ -1,5 +1,7 @@
 'use strict';
 
+const {createSelfDevelopmentRunner}=require('./self-development-runner');
+
 const noArgs={type:'object',properties:{},additionalProperties:false};
 const proposalId={type:'object',properties:{id:{type:'string',minLength:1,maxLength:64,pattern:'^[a-zA-Z0-9][a-zA-Z0-9-]{0,63}$'}},required:['id'],additionalProperties:false};
 const proposalFiles={
@@ -13,6 +15,7 @@ const proposalFiles={
 function registerSelfDevelopmentCapabilities(registry,agent){
   if(!registry||typeof registry.register!=='function')throw new TypeError('Capability Registry tidak valid');
   if(!agent||typeof agent.stageProposal!=='function')throw new TypeError('Self-development agent tidak valid');
+  const runner=createSelfDevelopmentRunner({agent});
 
   registry.register({
     id:'draft_feature_proposal',
@@ -37,6 +40,13 @@ function registerSelfDevelopmentCapabilities(registry,agent){
     description:'Membaca isi rancangan kode tertentu tanpa menerapkannya.',
     parameters:proposalId
   },({id})=>agent.getProposal(id));
+
+  registry.register({
+    id:'check_feature_proposal',
+    name:'Periksa sintaks proposal fitur Rey',
+    description:'Memeriksa sintaks JavaScript dan format JSON proposal di proses Node.js terpisah. Kode proposal tidak dijalankan, tidak dipasang, dan tidak mengubah aplikasi.',
+    parameters:proposalId
+  },({id})=>runner.checkProposal(id));
 
   registry.register({
     id:'discard_feature_proposal',
