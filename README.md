@@ -14,8 +14,8 @@
 
 ## Penting
 - Rey memakai Groq sebagai otak percakapan dan Whisper melalui Groq untuk transkripsi ketika `GROQ_API_KEY` tersedia. Mikrofon tetap memantau suara secara lokal saat aplikasi berjalan; segmen yang lolos deteksi suara dikirim ke layanan transkripsi cloud. Jika Groq tidak dikonfigurasi, transkripsi lama memakai Gemini. Untuk analisis dokumen, `GEMINI_API_KEY` masih diperlukan.
-- "tutup mata" mematikan screenshot untuk AI dan pembacaan judul jendela.
-- Judul jendela aktif (dan screenshot bila kamu bertanya soal layar) dikirim ke Gemini.
+- Perintah "tutup mata" menonaktifkan pembacaan judul jendela aktif. Rey tidak mengirim screenshot ke model AI; perintah screenshot yang diminta secara eksplisit menyimpan gambar secara lokal di folder Pictures.
+- Jika pengguna meminta bantuan tentang aplikasi yang sedang terbuka, Rey dapat meminta izin lisan untuk membaca judul jendela aktif. Isi layar tidak dibaca otomatis.
 - Ingatan disimpan di `%APPDATA%/Rey Desktop/memory.json`.
 - Mikrofon terlalu peka atau kurang peka: ubah angka `.02` di `renderer.js`.
 
