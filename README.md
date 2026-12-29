@@ -29,3 +29,18 @@ Perintah lokal berikut tidak memerlukan Gemini:
 
 ## Pemeriksaan
 Jalankan `npm run verify` untuk pemeriksaan sintaks dan regression tests sebelum menggunakan build terbaru.
+
+
+## Pengembangan mandiri Rey
+
+Rey memiliki fondasi pengembangan fitur yang dibatasi dan tidak mengeksekusi kode proposal:
+
+1. `draft_feature_proposal` menyimpan rancangan ke direktori terpisah di data aplikasi.
+2. `start_background_feature_check` memasukkan pemeriksaan sintaks JavaScript/JSON ke proses worker terpisah.
+3. `get_background_job_status` dan `list_background_jobs` menampilkan progres serta riwayat pekerjaan. Riwayat disimpan di direktori data aplikasi dan pekerjaan antrean dapat dilanjutkan setelah aplikasi dibuka kembali.
+4. `install_feature_proposal` hanya memasang file ke direktori `installed-features/features/` setelah persetujuan. Installer membuat backup dan menyediakan rollback.
+5. Kode yang dipasang belum dimuat atau diaktifkan oleh aplikasi. Jangan menganggap status `installed` berarti fitur aktif.
+
+Jalankan `npm run verify` sebelum menggunakan perubahan. GitHub Actions juga memeriksa branch fitur dan pull request di cloud; workflow dapat dijalankan manual melalui tab Actions. Pemeriksaan cloud ini memverifikasi kode repository, bukan proposal lokal yang belum dikirim ke GitHub.
+
+Lihat [SELF_DEVELOPMENT.md](SELF_DEVELOPMENT.md) untuk batas kemampuan, alur kerja, dan panduan keamanan.
