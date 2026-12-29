@@ -7,6 +7,12 @@ const MAX_FEATURES = 50;
 const MAX_MANIFEST_BYTES = 32 * 1024;
 const MAX_STEPS = 10;
 const EMPTY_SCHEMA = { type: 'object', properties: {}, additionalProperties: false };
+const BLOCKED_CAPABILITIES = new Set([
+  'draft_feature_proposal', 'list_feature_proposals', 'read_feature_proposal', 'check_feature_proposal',
+  'start_background_feature_check', 'get_background_job_status', 'list_background_jobs',
+  'install_feature_proposal', 'rollback_feature_install', 'discard_feature_proposal',
+  'list_installed_features', 'activate_installed_feature', 'deactivate_installed_feature', 'reload_installed_features'
+]);
 
 function sampleFor(schema) {
   if (schema.type === 'string') return schema.enum?.[0] ?? 'x'.repeat(Math.max(1, schema.minLength || 1));
@@ -102,6 +108,7 @@ function createInstalledFeatureLoader({ registry, featuresDir, statePath } = {})
         throw new Error('Langkah fitur tidak valid: ' + fileName + ' #' + (index + 1));
       }
       if (step.capability.startsWith('custom_')) throw new Error('Fitur dinamis tidak boleh memanggil fitur dinamis lain');
+      if (BLOCKED_CAPABILITIES.has(step.capability)) throw new Error('Fitur deklaratif tidak boleh memanggil alat pengembangan internal: ' + step.capability);
       const definition = registry.get(step.capability);
       if (!definition) throw new Error('Kemampuan dasar tidak ditemukan: ' + step.capability);
       const validationArguments = {};
