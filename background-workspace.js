@@ -19,7 +19,7 @@ function createBackgroundWorkspace({ agent, maxQueuedJobs = 20, timeoutMs = 1000
 
   function startWorker() {
     if (closed || child) return;
-    const instance = fork(workerPath, [], { stdio: ['ignore', 'ignore', 'ignore', 'ipc'], windowsHide: true });
+    const instance = fork(workerPath, [], { stdio: ['ignore', 'ignore', 'ignore', 'ipc'], windowsHide: true, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } });
     child = instance;
     instance.on('message', message => {
       if (!active || !message || message.jobId !== active.id) return;
@@ -42,7 +42,7 @@ function createBackgroundWorkspace({ agent, maxQueuedJobs = 20, timeoutMs = 1000
         if (job) Object.assign(job, { status: 'failed', error: 'Worker berhenti sebelum tugas selesai (' + (signal || code) + ')', completedAt: new Date().toISOString() });
         active = null;
       }
-      if (!closed && (queue.length || exited)) {
+      if (!closed && queue.length) {
         restartTimer = setTimeout(() => { restartTimer = null; startWorker(); pump(); }, 100);
       }
     });
