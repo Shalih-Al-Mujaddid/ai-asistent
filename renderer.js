@@ -122,11 +122,11 @@ function scheduleReminder(item){
 }
 async function appear(msg='Aku di sini, sayang~'){
   await call('show');
-  if(hidden){hidden=false;x=offscreen();await move(home());}
+  if(hidden){hidden=false;if(!frameRequest)frameRequest=requestAnimationFrame(frame);x=offscreen();await move(home());}
   waveUntil=now()+2000;activate();if(msg)say(msg);
 }
 async function hide(){await say('Oke sayang, aku sembunyi dulu ya');await move(offscreen());hidden=true;$('bubble').hidden=true;call('hide');}
-let busy=false;
+let busy=false,frameRequest=0;
 const r={call,say,hide,appear,
   async action(before,fn,after){
     if(busy)return 'Rey sedang menjalankan perintah lain.';busy=true;
@@ -270,8 +270,8 @@ const clock=new THREE.Clock();let blinkAt=3;
 const FRAME_INTERVAL=1000/30;
 let lastFrameAt=0;
 function frame(timestamp=0){
-  requestAnimationFrame(frame);
-  if(hidden)return;
+  if(hidden){frameRequest=0;return;}
+  frameRequest=requestAnimationFrame(frame);
   if(timestamp-lastFrameAt<FRAME_INTERVAL)return;
   lastFrameAt=timestamp;
   const dt=clock.getDelta(),t=clock.elapsedTime,n=now();
