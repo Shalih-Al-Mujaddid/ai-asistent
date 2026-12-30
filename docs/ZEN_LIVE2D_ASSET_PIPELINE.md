@@ -169,3 +169,45 @@ The current Library image search did not find a source image matching the reques
 ### Next implementation gate
 
 Do not add a guessed model or replace the current VRM renderer. First obtain the exact source artwork in the workspace. Then create and review a layered PSD/CLIP working copy, preserve the untouched original, and export a minimal Cubism test model. Only after that should a separate Live2D test renderer and companion-window prototype be implemented behind a feature boundary.
+
+
+## Repository re-audit (2026-12-30)
+
+This section records a fresh read of the branch files. It does not claim that Live2D implementation has started.
+
+### Verified files
+
+- `package.json`: Electron 33.2.1, Node >=20, Three.js 0.170.0, and `@pixiv/three-vrm` 3.3.0 are declared. No Cubism SDK or Live2D runtime dependency is declared.
+- `main.js`: currently creates one full-work-area transparent BrowserWindow. It has a tray menu and global shortcut for showing/hiding the existing window. There is no second companion BrowserWindow yet.
+- `index.html`: loads the existing Three.js import map and a single `renderer.js` canvas. No Live2D canvas/runtime is present.
+- Existing source therefore remains a single-window VRM implementation. This branch must not be described as having a 2D renderer or a floating second window.
+
+### Architecture decision before coding
+
+Implement the companion window as a second BrowserWindow only after the model asset exists and a minimal Cubism renderer can load it in isolation.
+
+Suggested lifecycle:
+1. Keep the current main window and VRM path unchanged.
+2. Add a dedicated companion-window factory in the main process, with a separate preload and a minimal allowlisted IPC surface.
+3. Load the same exported model directory in both windows, each with its own renderer/model instance.
+4. Send only typed character-state events (motion, expression, mouth amplitude, visibility) over IPC. Do not send arbitrary script or shell commands.
+5. Keep companion window bounds inside the active display work area; handle display changes and DPI scaling.
+6. Add drag movement first. Add bounded autonomous wandering only after drag, click-through behavior, and multi-monitor bounds have been tested.
+7. Keep a tray-based recovery/show path even if the visible control panel is removed.
+
+### Voice and privacy finding
+
+The existing `renderer.js` is still a chunk-based microphone/VAD and transcription flow with a wake phrase and a time-limited active session. It is not equivalent to continuous low-latency full-duplex streaming voice. Any later always-on mode must have an explicit privacy state and must not bypass Windows microphone permission.
+
+### Current SDK fact check
+
+Live2D's official Web SDK download page and manual now list Cubism 5 SDK for Web R6 with an update date of 2026-12-24. The official SDK uses WebGL; its Core and SDK distribution are governed by Live2D license agreements. Re-check license terms before bundling or distributing runtime binaries.
+
+Official sources:
+- https://www.live2d.com/en/sdk/download/web/
+- https://docs.live2d.com/en/cubism-sdk-manual/top/
+- https://docs.live2d.com/en/cubism-sdk-manual/platform/
+
+### Next implementation gate
+
+Do not install or vendor Cubism runtime files yet. First obtain the actual source artwork (preferably layered PSD/CLIP, or the original high-resolution image). Then record exact dimensions, inspect layer separations, and approve a reconstructed layered source before rigging. If the source is a flattened image, label any manual reconstruction clearly and preserve the untouched original.
