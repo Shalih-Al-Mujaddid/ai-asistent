@@ -211,3 +211,42 @@ Official sources:
 ### Next implementation gate
 
 Do not install or vendor Cubism runtime files yet. First obtain the actual source artwork (preferably layered PSD/CLIP, or the original high-resolution image). Then record exact dimensions, inspect layer separations, and approve a reconstructed layered source before rigging. If the source is a flattened image, label any manual reconstruction clearly and preserve the untouched original.
+
+
+## Repository audit — 2026-12-31
+
+This section records a fresh read of the branch files on 2026-12-31.
+
+### Verified implementation facts
+
+- `package.json` still declares Electron 33.2.1, Three.js 0.170.0, and `@pixiv/three-vrm` 3.3.0. It has syntax-check and Node test scripts, but no Live2D dependency.
+- `index.html` still contains a Three.js import map, a VRM canvas, a text input, and microphone/file/hide/close controls. It is not yet a Live2D UI.
+- `renderer.js` still imports Three.js and the VRM loader, loads `.vrm` files, and drives VRM humanoid/expression animation. Its speech capture still uses a wake-word/session activation path in the currently inspected branch.
+- `main.js` currently creates one transparent always-on-top BrowserWindow (`win`) and its IPC API closes over that single window. There is no second companion BrowserWindow or independent window lifecycle module in the inspected file.
+- The repository contains planning documents and a blank layer inventory template, not a verified user source image, layered PSD/CLIP, Cubism project, or exported `.moc3` model.
+- No code change or automated test was performed during this audit.
+
+### Architecture decision clarified
+
+Do not try to turn the current full-screen transparent VRM window into both UI surfaces. Introduce a separate companion window only after a model asset can be loaded in a minimal standalone renderer. Keep the main application window and companion window as separate BrowserWindow instances, each with its own WebGL context and Live2D model instance.
+
+Use a narrow IPC contract, for example:
+
+- Main process owns both window instances and their lifecycle.
+- A validated `character-state` message carries only allowlisted state values: `idle`, `listening`, `thinking`, `speaking`, and allowlisted expressions.
+- Position updates are numeric, clamped to the current display work area, and never accept arbitrary shell commands.
+- The renderer receives no direct Node access. Keep `contextIsolation` enabled and `nodeIntegration` disabled; expose only explicit preload methods.
+- Do not add microphone auto-start, file access, or desktop-control permissions as a side effect of the Live2D renderer migration.
+
+### Current public SDK check — 2026-12-31
+
+Live2D's official download page still lists **Cubism 5 SDK for Web R6**, with update history dated **2026-12-24**. The SDK is intended for rendering Cubism Editor exports; it does not create the artwork or rig. Review the current proprietary/open software agreements and release-license conditions before distributing binaries or an app.
+
+Official references:
+- https://www.live2d.com/en/sdk/download/web/
+- https://docs.live2d.com/en/cubism-sdk-manual/cubism-sdk-for-web/
+- https://docs.live2d.com/en/cubism-sdk-manual/platform/
+
+### Next implementation gate
+
+The next code task should be a reversible, isolated Live2D renderer spike, but it is blocked on a valid exported Cubism model package. Until a source image or model package is available, the next safe engineering work is limited to a mock renderer using placeholder geometry clearly labelled as a test fixture—not a substitute character—and a narrow window/IPC prototype. Do not claim a Live2D character or rig exists.
